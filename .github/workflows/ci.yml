@@ -1,0 +1,21 @@
+# CI của repo: GitHub chỉ đọc workflow ở gốc repo, nên tệp này chạy cùng các bước với
+# ma_nguon_mau/.github/workflows/test.yml (giữ nguyên trong thư mục mã nguồn nộp bài) bên trong ma_nguon_mau/.
+# Không dùng khóa bí mật hay API key: mọi thứ chạy trên mạng mô phỏng của Hardhat.
+name: contracts-ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ma_nguon_mau
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ma_nguon_mau/package-lock.json
+      - run: npm ci
+      - run: npx hardhat test --gas-stats
+      - run: npx hardhat run scripts/gas-compare.ts

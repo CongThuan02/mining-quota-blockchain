@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant M as Mỏ (ví vận hành)
+  participant N as Nút / mạng QBFT
+  participant H as MiningQuota
+  participant G as monitor.mjs
+  M->>N: giao dịch ký ECDSA: recordShift(ngày, ca, tấn, docHash)
+  N->>H: msg.sender = địa chỉ khôi phục từ chữ ký
+  H->>H: kiểm tra: là mỏ? ca 1..3? ngày hôm nay/hôm qua? chưa ghi?
+  H->>H: năm = yearOfDay(ngày), kiểm tra lũy kế + tấn ≤ hạn mức?
+  alt vượt hạn mức
+    H-->>M: revert QuotaExceeded (không ghi gì)
+  else hợp lệ
+    H->>H: cập nhật lũy kế, lưu docHash
+    H-->>G: sự kiện ShiftRecorded
+    opt lũy kế ≥ 90% và chưa cảnh báo năm này
+      H-->>G: sự kiện QuotaWarning
+      G->>G: in "⚠ CẢNH BÁO 90%"
+    end
+  end

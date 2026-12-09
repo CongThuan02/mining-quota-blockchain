@@ -1,0 +1,13 @@
+flowchart LR
+  Q1{"1. Cần lưu trạng thái?"} -->|Có| Q2{"2. Nhiều bên cùng ghi?"}
+  Q1 -->|Không| N1["Không cần CSDL"]
+  Q2 -->|Có| Q3{"3. Có bên thứ ba tin cậy,<br/>luôn trực tuyến?"}
+  Q2 -->|Không| N2["CSDL"]
+  Q3 -->|"Có (mọi bên tin cơ quan vận hành)"| N3["CSDL + ký số + nhật ký – P1"]
+  Q3 -->|"Không (chống chính bên vận hành)"| Q4{"4. Các bên ghi biết trước?"}
+  Q4 -->|Không| N4["Chuỗi công khai"]
+  Q4 -->|Có| Q5{"5. Cần kiểm chứng công khai?"}
+  Q5 -->|Không| N5["Chuỗi CẤP PHÉP / LIÊN KẾT – P2"]
+  Q5 -->|Có| N6["Cấp phép + neo băm công khai – P3"]
+  style N5 fill:#d9f2d9,stroke:#2e7d32,stroke-width:2px
+  style N3 fill:#fff3cd,stroke:#b8860b

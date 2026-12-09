@@ -1,0 +1,22 @@
+flowchart LR
+  subgraph NGOAI["NGOÀI CHUỖI"]
+    CAN["Cân điện tử / phiếu cân<br/>biên bản ca (bản gốc)"]
+    KHO[("Kho chứng từ<br/>có phân quyền, xóa được")]
+    GP["Giấy phép khai thác<br/>(văn bản pháp lý)"]
+  end
+  subgraph CHUOI["TRÊN CHUỖI – chuỗi liên kết QBFT, 4 validator"]
+    HD{{"Hợp đồng MiningQuota<br/>hạn mức năm, lũy kế theo năm,<br/>docHash từng ca, đề xuất 2/3"}}
+  end
+  MO["MỎ<br/>(địa chỉ vận hành)"]
+  CB["CƠ QUAN QUẢN LÝ<br/>3 cán bộ"]
+  KT["KIỂM TOÁN"]
+  GS["Script giám sát<br/>monitor.mjs"]
+  CAN -->|"lập biên bản"| MO
+  MO -->|"lưu bản gốc"| KHO
+  MO ==>|"GHI: recordShift(ngày, ca, tấn, docHash)"| HD
+  GP -.->|"licenseHash"| CB
+  CB ==>|"GHI: registerMine; đề xuất + phê duyệt 2/3"| HD
+  HD -->|"sự kiện ShiftRecorded, QuotaWarning"| GS
+  GS -->|"cảnh báo 90%"| CB
+  KT -->|"ĐỌC: producedIn, verifyShiftDocument"| HD
+  KT -->|"lấy bản gốc để băm lại"| KHO
