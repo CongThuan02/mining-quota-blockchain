@@ -1,0 +1,16 @@
+# .github/workflows/test.yml – CI cho MiningQuota: cài đúng phiên bản, kiểm thử kèm bảng gas, chạy so sánh gas 3 phương án.
+# Không dùng khóa bí mật hay API key: mọi thứ chạy trên mạng mô phỏng của Hardhat.
+name: contracts-ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx hardhat test --gas-stats
+      - run: npx hardhat run scripts/gas-compare.ts

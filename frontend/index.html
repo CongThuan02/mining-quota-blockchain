@@ -1,0 +1,256 @@
+<!-- frontend/index.html – DApp tối giản cho MiningQuota (ethers v6 + MetaMask, mạng cục bộ chainId 31337).
+     Chạy: npm run ui  rồi mở http://127.0.0.1:5173/frontend/  (hướng dẫn cài MetaMask và nhập tài khoản thử: README, mục "Giao diện và ký thử bằng MetaMask").
+     Trang không chứa khóa riêng: mọi chữ ký do MetaMask tạo sau khi người dùng bấm xác nhận. -->
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>MiningQuota DApp</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 980px; margin: 20px auto; padding: 0 16px; color: #1f2328; }
+    fieldset { border: 1px solid #d0d7de; border-radius: 8px; margin: 14px 0; padding: 10px 14px; }
+    legend { font-weight: 600; padding: 0 6px; }
+    label { margin-right: 12px; }
+    input, select, textarea, button { font: inherit; }
+    textarea { width: 100%; height: 48px; font-family: ui-monospace, monospace; font-size: 13px; }
+    pre { background: #f6f8fa; padding: 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; margin: 8px 0 0; }
+    .hint { color: #57606a; font-size: 13px; }
+    .err { color: #cf222e; } .ok { color: #1a7f37; } .warn { color: #9a6700; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Theo dõi sản lượng theo hạn mức (dữ liệu giả)</h1>
+
+  <fieldset>
+    <legend>0. Kết nối ví MetaMask</legend>
+    <label>Địa chỉ hợp đồng <input id="address" size="44" placeholder="tự điền khi kết nối"></label>
+    <button id="connect">Kết nối ví</button>
+    <div class="hint">Khi kết nối, trang tự đọc địa chỉ từ <code>ignition/deployments/chain-31337/deployed_addresses.json</code> (cần mở trang bằng <code>npm run ui</code>). Có thể dán địa chỉ thủ công.</div>
+    <pre id="who">Chưa kết nối.</pre>
+  </fieldset>
+
+  <fieldset>
+    <legend>1. Ký thử một thông điệp (không tốn phí, không ghi lên chuỗi)</legend>
+    <textarea id="s-msg">Xac nhan bien ban ca 1 ngay hom nay – MO-THAN-01 – du lieu gia</textarea>
+    <button id="sign">Ký bằng MetaMask</button>
+    <pre id="s-out"></pre>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. Ghi sản lượng ca – giao dịch có chữ ký (vai trò: Mỏ)</legend>
+    <label>Ngày <select id="r-day"></select></label>
+    <label>Ca <select id="r-shift"><option>1</option><option>2</option><option>3</option></select></label>
+    <label>Sản lượng (tấn) <input id="r-amount" type="number" min="1" value="30000" style="width:110px"></label>
+    <div class="hint">Biên bản ca (lưu ngoài chuỗi, chỉ mã băm được ghi lên chuỗi):</div>
+    <textarea id="r-doc">BB-CA|MO-THAN-01|ca 1|30000 tan|du lieu gia</textarea>
+    <button id="record">Ghi ca (MetaMask sẽ hỏi ký)</button>
+    <pre id="r-out"></pre>
+  </fieldset>
+
+  <fieldset>
+    <legend>3. Điều chỉnh hạn mức – đa chữ ký 2/3 (vai trò: Cán bộ)</legend>
+    <label>Mã mỏ <input id="p-mine" value="MO-THAN-01"></label>
+    <label>Hạn mức mới (tấn) <input id="p-quota" type="number" min="1" value="110000" style="width:110px"></label>
+    <button id="propose">Đề xuất (= phê duyệt 1/3)</button>
+    <br><label>Số đề xuất <input id="p-id" type="number" min="0" value="0" style="width:70px"></label>
+    <button id="approve">Phê duyệt</button>
+    <div class="hint">Đổi tài khoản trong MetaMask sang cán bộ khác trước khi bấm "Phê duyệt" – cùng một cán bộ duyệt hai lần sẽ bị từ chối (AlreadyApproved).</div>
+    <pre id="p-out"></pre>
+  </fieldset>
+
+  <fieldset>
+    <legend>4. Tra cứu (lệnh đọc, không cần ký)</legend>
+    <label>Mã mỏ <input id="q-mine" value="MO-THAN-01"></label>
+    <button id="query">Tra cứu</button>
+    <pre id="q-out"></pre>
+  </fieldset>
+
+  <script type="module">
+    import { BrowserProvider, Contract, Interface, id, verifyMessage } from "https://cdn.jsdelivr.net/npm/ethers@6/+esm";
+
+    const ABI = [
+      "function recordShift(uint32 day, uint8 shift, uint64 amount, bytes32 docHash)",
+      "function proposeQuotaChange(bytes32 mineId, uint64 newQuota) returns (uint256)",
+      "function approve(uint256 id)",
+      "function getMine(bytes32 mineId) view returns (tuple(address operator, uint64 annualQuota, bool exists, bytes32 licenseHash))",
+      "function producedIn(bytes32 mineId, uint16 year) view returns (uint64 produced, bool warned)",
+      "function officers() view returns (address[3])",
+      "function mineOf(address) view returns (bytes32)",
+      "function currentDay() view returns (uint32)",
+      "function yearOfDay(uint32 day) pure returns (uint16)",
+      "function proposalCount() view returns (uint256)",
+      "function getProposal(uint256 id) view returns (tuple(uint8 kind, uint8 approvals, bool executed, uint32 epoch, uint64 deadline, bytes32 mineId, uint64 newQuota, address oldOfficer, address newOfficer))",
+      "event ShiftRecorded(bytes32 indexed mineId, uint16 indexed year, uint32 day, uint8 shift, uint64 amount, uint64 produced, bytes32 docHash)",
+      "event QuotaWarning(bytes32 indexed mineId, uint16 indexed year, uint64 produced, uint64 annualQuota)",
+      "event ProposalCreated(uint256 indexed id, uint8 kind, bytes32 indexed mineId, uint64 newQuota, address oldOfficer, address newOfficer, address indexed proposer)",
+      "event ProposalApproved(uint256 indexed id, address indexed officer, uint8 approvals)",
+      "event QuotaChanged(bytes32 indexed mineId, uint64 oldQuota, uint64 newQuota, uint256 indexed proposalId)",
+      "error InvalidOfficers()", "error NotOfficer()", "error NotMineOperator()", "error InvalidAddress()",
+      "error AddressInUse(address account)", "error MineExists(bytes32 mineId)", "error MineNotFound(bytes32 mineId)",
+      "error InvalidMineId()", "error InvalidQuota()", "error ZeroAmount()", "error ZeroDocHash()",
+      "error InvalidShift(uint8 shift)", "error InvalidShiftDay(uint32 day, uint32 today)",
+      "error ShiftAlreadyRecorded(bytes32 mineId, uint32 day, uint8 shift)",
+      "error QuotaExceeded(bytes32 mineId, uint16 year, uint64 produced, uint64 amount, uint64 annualQuota)",
+      "error QuotaBelowProduced(uint64 newQuota, uint64 produced)", "error ProposalNotFound(uint256 id)",
+      "error ProposalClosed(uint256 id)", "error ProposalExpired(uint256 id)", "error ProposalStale(uint256 id)",
+      "error AlreadyApproved(uint256 id, address officer)",
+    ];
+    const iface = new Interface(ABI);
+    const $ = (x) => document.getElementById(x);
+    const dateOf = (day) => new Date(Number(day) * 86_400_000).toISOString().slice(0, 10);
+    let provider, contract;
+
+    // Lỗi tùy biến của hợp đồng: ethers giải mã sẵn (e.revert) hoặc dữ liệu lỗi nằm lồng trong phản hồi của MetaMask.
+    function explain(e) {
+      if (e.revert) return `Hợp đồng từ chối: ${e.revert.name}(${e.revert.args.join(", ")})`;
+      for (const data of [e.data, e.info?.error?.data?.data, e.info?.error?.data, e.error?.data?.data, e.error?.data]) {
+        if (typeof data !== "string" || !data.startsWith("0x")) continue;
+        const parsed = iface.parseError(data);
+        if (parsed) return `Hợp đồng từ chối: ${parsed.name}(${parsed.args.join(", ")})`;
+      }
+      if (e.code === "ACTION_REJECTED" || e.code === 4001) return "Bạn đã bấm Từ chối trong MetaMask.";
+      if (e.code === "BAD_DATA") return NO_CONTRACT;   // gọi vào địa chỉ không có hợp đồng -> kết quả rỗng "0x"
+      return "Lỗi: " + (e.shortMessage ?? e.message);
+    }
+
+    const NO_CONTRACT = "Không có hợp đồng MiningQuota ở địa chỉ này trên mạng MetaMask đang chọn.\n" +
+      "Kiểm tra: (1) MetaMask đang ở mạng Hardhat Local – chainId 31337; (2) đã chạy `npm run deploy:local` SAU lần bật `npm run node` gần nhất " +
+      "(tắt/bật lại nút là mất hết hợp đồng); (3) địa chỉ trùng với ignition/deployments/chain-31337/deployed_addresses.json.";
+
+    // Mạng Hardhat cục bộ (EIP-3085). Nếu MetaMask chưa có mạng này, MetaMask hiện hộp thoại "Thêm mạng" để người dùng xác nhận.
+    const HARDHAT = {
+      chainId: "0x7a69",                                  // 31337
+      chainName: "Hardhat Local",
+      rpcUrls: ["http://127.0.0.1:8545"],
+      nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 },
+    };
+
+    async function ensureHardhatNetwork() {
+      if (BigInt(await window.ethereum.request({ method: "eth_chainId" })) === 31337n) return;
+      try {
+        await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: HARDHAT.chainId }] });
+      } catch (e) {
+        // 4902: MetaMask chưa biết mạng 31337 -> thêm mạng (MetaMask tự chuyển sang sau khi thêm)
+        if (e.code !== 4902 && e.data?.originalError?.code !== 4902) throw e;
+        await window.ethereum.request({ method: "wallet_addEthereumChain", params: [HARDHAT] });
+      }
+    }
+
+    // Kiểm tra mạng và hợp đồng trước khi gọi, để báo lỗi dễ hiểu thay cho "could not decode result data".
+    async function checkNetworkAndContract() {
+      const { chainId } = await provider.getNetwork();
+      if (chainId !== 31337n) throw new Error(`MetaMask đang ở mạng chainId ${chainId}. Hãy chuyển sang mạng Hardhat Local (chainId 31337).`);
+      // Địa chỉ của lần triển khai Ignition gần nhất (chỉ có khi mở trang bằng `npm run ui`); không có thì giữ địa chỉ đã dán.
+      const res = await fetch(`/ignition/deployments/chain-${chainId}/deployed_addresses.json`, { cache: "no-store" }).catch(() => null);
+      const deployed = res?.ok ? (await res.json())["MiningQuotaModule#MiningQuota"] : undefined;
+      if (deployed) $("address").value = deployed;
+      const address = $("address").value.trim();
+      if (!address) throw new Error("Chưa có địa chỉ hợp đồng: chạy `npm run deploy:local` rồi kết nối lại, hoặc dán địa chỉ thủ công.");
+      if ((await provider.getCode(address)) === "0x") throw new Error(NO_CONTRACT);
+      return address;
+    }
+
+    async function requireConnected() {
+      if (!contract) throw new Error("Hãy bấm \"Kết nối ví\" trước.");
+      return contract.connect(await provider.getSigner());    // mỗi lần lấy tài khoản đang chọn trong MetaMask
+    }
+
+    async function showWho() {
+      const signer = await provider.getSigner();
+      const me = await signer.getAddress();
+      const officers = (await contract.officers()).map((a) => a.toLowerCase());
+      const mineId = await contract.mineOf(me);
+      // Mã mỏ trên chuỗi là keccak256(tên); đối chiếu với các mỏ mẫu để hiện tên dễ đọc.
+      const mineName = ["MO-THAN-01", "MO-DA-02"].find((n) => id(n) === mineId);
+      if (mineName) $("q-mine").value = mineName;
+      const role = officers.includes(me.toLowerCase()) ? `Cán bộ ${officers.indexOf(me.toLowerCase()) + 1}`
+        : mineId !== "0x" + "0".repeat(64) ? `Mỏ ${mineName ?? mineId.slice(0, 10) + "…"} (địa chỉ vận hành)` : "Không có quyền ghi (chỉ đọc)";
+      const { chainId } = await provider.getNetwork();
+      $("who").textContent = `Tài khoản: ${me}\nVai trò trong hợp đồng: ${role}\nchainId: ${chainId}${chainId !== 31337n ? "  ← hãy chuyển MetaMask sang mạng Hardhat 31337!" : ""}`;
+      const today = Number(await contract.currentDay());
+      $("r-day").innerHTML = [today, today - 1].map((d, i) => `<option value="${d}">${dateOf(d)} (${i ? "hôm qua" : "hôm nay"})</option>`).join("");
+    }
+
+    $("connect").onclick = async () => {
+      if (!window.ethereum) { $("who").textContent = "Chưa cài MetaMask."; return; }
+      try {
+        $("who").textContent = "Đang kiểm tra mạng… (nếu MetaMask hỏi thêm/chuyển sang mạng Hardhat Local, hãy bấm Đồng ý)";
+        await window.ethereum.request({ method: "eth_requestAccounts" });
+        await ensureHardhatNetwork();
+        provider = new BrowserProvider(window.ethereum);       // tạo sau khi đã ở đúng mạng
+        contract = new Contract(await checkNetworkAndContract(), ABI, provider);
+        await showWho();
+        window.ethereum.on?.("accountsChanged", () => showWho().catch((e) => ($("who").textContent = explain(e))));
+        window.ethereum.on?.("chainChanged", () => location.reload());
+      } catch (e) { $("who").textContent = explain(e); }
+    };
+
+    $("sign").onclick = async () => {
+      try {
+        if (!provider) throw new Error("Hãy bấm \"Kết nối ví\" trước.");
+        const signer = await provider.getSigner();
+        const msg = $("s-msg").value;
+        const sig = await signer.signMessage(msg);              // MetaMask hiện cửa sổ "Signature request"
+        const recovered = verifyMessage(msg, sig);              // khôi phục địa chỉ từ chữ ký (ECDSA)
+        const match = recovered === (await signer.getAddress());
+        $("s-out").innerHTML = `Chữ ký (r,s,v): ${sig}\nĐịa chỉ khôi phục từ chữ ký: ${recovered}\n` +
+          (match ? `<span class="ok">Khớp với tài khoản đang ký ✓</span>` : `<span class="err">Không khớp ✗</span>`) +
+          `\nThử sửa một ký tự của thông điệp rồi ký lại: chữ ký thay đổi hoàn toàn.`;
+      } catch (e) { $("s-out").textContent = explain(e); }
+    };
+
+    $("record").onclick = async () => {
+      try {
+        const c = await requireConnected();
+        const docHash = id($("r-doc").value);                   // keccak256 của biên bản
+        $("r-out").textContent = `docHash = ${docHash}\nĐang chờ ký trong MetaMask…`;
+        const tx = await c.recordShift(Number($("r-day").value), Number($("r-shift").value), BigInt($("r-amount").value), docHash);
+        $("r-out").textContent += `\nĐã gửi giao dịch ${tx.hash}, đang chờ vào khối…`;
+        const receipt = await tx.wait();
+        const lines = [`Đã ghi ở khối #${receipt.blockNumber}, gas ${receipt.gasUsed}`];
+        for (const log of receipt.logs) {
+          const ev = iface.parseLog(log);
+          if (ev?.name === "ShiftRecorded") lines.push(`Lũy kế năm ${ev.args.year}: ${ev.args.produced} tấn`);
+          if (ev?.name === "QuotaWarning") lines.push(`⚠ CẢNH BÁO 90%: ${ev.args.produced}/${ev.args.annualQuota} tấn`);
+        }
+        $("r-out").innerHTML = `<span class="ok">${lines.join("\n")}</span>`;
+      } catch (e) { $("r-out").innerHTML = `<span class="err">${explain(e)}</span>`; }
+    };
+
+    $("propose").onclick = async () => {
+      try {
+        const c = await requireConnected();
+        const tx = await c.proposeQuotaChange(id($("p-mine").value.trim()), BigInt($("p-quota").value));
+        await tx.wait();
+        const newId = (await contract.proposalCount()) - 1n;
+        $("p-id").value = newId;
+        $("p-out").innerHTML = `<span class="ok">Đã tạo đề xuất #${newId} (1/2 phê duyệt). Đổi sang tài khoản cán bộ khác rồi bấm "Phê duyệt".</span>`;
+      } catch (e) { $("p-out").innerHTML = `<span class="err">${explain(e)}</span>`; }
+    };
+
+    $("approve").onclick = async () => {
+      try {
+        const c = await requireConnected();
+        const pid = BigInt($("p-id").value);
+        await (await c.approve(pid)).wait();
+        const p = await contract.getProposal(pid);
+        $("p-out").innerHTML = `<span class="ok">Đề xuất #${pid}: ${p.approvals}/2 phê duyệt – ${p.executed ? `ĐÃ THỰC THI, hạn mức mới ${p.newQuota} tấn` : "đang chờ"}</span>`;
+      } catch (e) { $("p-out").innerHTML = `<span class="err">${explain(e)}</span>`; }
+    };
+
+    $("query").onclick = async () => {
+      try {
+        if (!contract) throw new Error("Hãy bấm \"Kết nối ví\" trước.");
+        const mineId = id($("q-mine").value.trim());
+        const mine = await contract.getMine(mineId);
+        const year = await contract.yearOfDay(await contract.currentDay());
+        const [produced, warned] = await contract.producedIn(mineId, year);
+        const pct = (Number(produced) * 100 / Number(mine.annualQuota)).toFixed(1);
+        $("q-out").innerHTML = `Mỏ ${$("q-mine").value} – năm ${year}\nĐịa chỉ vận hành: ${mine.operator}\n` +
+          `Hạn mức: ${mine.annualQuota} tấn\nLũy kế:  ${produced} tấn (${pct}%)\n` +
+          (warned ? `<span class="warn">⚠ Đã vượt ngưỡng cảnh báo 90%</span>` : "Chưa tới ngưỡng cảnh báo 90%");
+      } catch (e) { $("q-out").innerHTML = `<span class="err">${explain(e)}</span>`; }
+    };
+  </script>
+</body>
+</html>
