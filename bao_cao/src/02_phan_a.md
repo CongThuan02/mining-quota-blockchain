@@ -97,7 +97,7 @@ Nút mạng khôi phục $Q$ từ chữ ký, suy ra địa chỉ và đưa vào 
 | Giả định | Hậu quả trong Đề 7 nếu bị phá vỡ |
 |-----------------------------------|-----------------------------------------------------------------|
 | **G9.** Bài toán logarit rời rạc trên đường cong elliptic (ECDLP) là khó | Ai cũng suy được khóa riêng và giả danh cán bộ hoặc mỏ. Máy tính lượng tử chạy thuật toán Shor phá được giả định này; hướng dài hạn là chữ ký hậu lượng tử ML-DSA [13] |
-| **G10.** Số $k$ không lặp lại, không đoán được | Hai chữ ký dùng chung $k$ làm lộ $d$. Tiền lệ: khóa ký PS3 (2010) và các ví Bitcoin trên Android (2013) [14]. Thư viện ethers v6 dùng $k$ tất định theo RFC 6979 [11] |
+| **G10.** Số $k$ không lặp lại, không đoán được | Hai chữ ký dùng chung $k$ làm lộ $d$. Tiền lệ: khóa ký PS3 (2010) [14] và các ví Bitcoin trên Android (2013) [41]. Thư viện ethers v6 dùng $k$ tất định theo RFC 6979 [11] |
 | **G11.** Khóa riêng giữ bí mật, thiết bị ký không bị chiếm | **Lộ khóa mỏ**: kẻ gian ghi sản lượng giả, có thể ghi đầy hạn mức để mỏ thật bị chặn; xử lý bằng đề xuất đổi khóa `proposeOperatorChange` (2/3). **Lộ 1 khóa cán bộ**: chỉ tạo được đề xuất, không đủ 2/3 để đổi hạn mức hay chiếm quyền ghi của mỏ. **Lộ 2 khóa cán bộ**: giả định đa chữ ký bị phá, hạn mức và khóa mỏ đổi được tùy ý |
 | **G12.** Chữ ký gắn với nonce và `chainId` (EIP-155/1559) [12] | Không có chống phát lại thì giao dịch phê duyệt bị gửi lặp hoặc gửi sang chuỗi khác; hợp đồng còn chặn thêm bằng `hasApproved` và `ShiftAlreadyRecorded` |
 | **G13.** Người ký hiểu mình ký gì | Ký mù qua giao diện bị tráo, như vụ Bybit 2025 [15], dẫn tới phê duyệt nhầm đề xuất nâng hạn mức |
@@ -133,7 +133,7 @@ Nguyên mẫu dùng `npx hardhat node` (một nút, tự tạo khối) nên ch�
 3. Khối được ghi khi có **ít nhất 2/3 validator ký**.
 4. Nếu người đề xuất im lặng hoặc gian lận, các validator chuyển sang vòng mới.
 
-Giao thức chịu được $f$ nút Byzantine khi $n\ge 3f+1$ [18], [19]. Besu khuyến nghị tối thiểu 4 validator; thêm hay bớt validator cần hơn 50% số validator biểu quyết [16]. Để so sánh: PoS của Ethereum hoàn tất sau khoảng 2 epoch (≈ 12,8 phút) [20], còn Clique chỉ hoàn tất theo xác suất [1].
+Giao thức chịu được $f$ nút Byzantine khi $n\ge 3f+1$ [18], [19]. Besu yêu cầu tối thiểu 4 validator để chịu được lỗi Byzantine; thêm hay bớt validator cần hơn 50% số validator biểu quyết [16]. Để so sánh: PoS của Ethereum hoàn tất sau tối thiểu 2 epoch, tức 2 × 32 slot × 12 giây = 12,8 phút, thực tế khoảng 15 phút [20], [42]; còn Clique (PoA) chỉ hoàn tất theo xác suất vì vẫn có thể xảy ra phân nhánh ngắn [43], và Besu đã ngừng hỗ trợ Clique [16].
 
 | $n$ validator | $f$ chịu lỗi Byzantine | Quorum $\lceil 2n/3\rceil$ | Số nút dừng tối đa vẫn ra khối |
 |--------------------:|-------------------------:|-------------------------:|------------------------------:|
@@ -148,7 +148,7 @@ Cấu hình đề xuất gồm $n=4$ validator: cơ quan quản lý khoáng sả
 
 | Giả định | Hậu quả trong Đề 7 nếu bị phá vỡ |
 |-----------------------------------|-----------------------------------------------------------------|
-| **G14.** Tối đa $f=1$ validator gian lận | Với $n=4$, hai quorum 3 nút bất kỳ giao nhau đúng 2 nút. Vì vậy **hai** validator thông đồng đã phá được **cả tính sống lẫn tính an toàn**: chặn mọi khối mới hoặc kiểm duyệt (ví dụ không cho ghi đề xuất hạ hạn mức), và ký cho hai khối mâu thuẫn ở cùng độ cao để hai nhóm nút trung thực thấy hai lịch sử sản lượng khác nhau. **Ba** validator thông đồng tự tạo quorum, ghi được lịch sử tùy ý. Nếu một validator là đại diện các mỏ thì chỉ cần thêm một cơ quan thông đồng là đủ hai nút |
+| **G14.** Tối đa $f=1$ validator gian lận | Với $n=4$, hai quorum 3 nút bất kỳ giao nhau đúng 2 nút [17]. Vì vậy **hai** validator thông đồng đã phá được **cả tính sống lẫn tính an toàn**: chặn mọi khối mới hoặc kiểm duyệt (ví dụ không cho ghi đề xuất hạ hạn mức), và nếu điều khiển được việc chuyển thông điệp tới hai nhóm nút trung thực, ký cho hai khối mâu thuẫn ở cùng độ cao để hai nhóm thấy hai lịch sử sản lượng khác nhau. **Ba** validator thông đồng tự tạo quorum, ghi được lịch sử tùy ý. Nếu một validator là đại diện các mỏ thì chỉ cần thêm một cơ quan thông đồng là đủ hai nút |
 | **G15.** Validator thực sự độc lập (khác tổ chức, hạ tầng, người giữ khóa) | Nếu ba nút do một đơn vị quản trị, hệ thống thực chất quay về mô hình một bên được tin, và blockchain mất lợi thế so với CSDL |
 | **G16.** Mạng đồng bộ một phần (điều kiện của tính sống) | Hai nút mất kết nối thì mạng dừng, mỏ không ghi được ca. Nguyên mẫu chỉ cho ghi trễ 1 ngày, nên mạng dừng quá 1 ngày sẽ làm **mất ca**. Cần quy trình ghi bù (Phần D) |
 | **G17.** Khóa validator an toàn; kết nạp validator được quản trị đúng | Lợi dụng biểu quyết hơn 50% để đưa nút của mình vào sẽ dẫn về tình huống G14 |

@@ -117,13 +117,13 @@ Gas từng hàm (`scripts/gas-compare.ts`, giả định 1 gwei, 1 ETH = 90.000.
 | `approve` (phê duyệt 2/3 + thực thi) | 81.230 |
 | `anchorWeek` (phương án Merkle tuần) | 102.748 |
 
-So sánh 3 phương án (1 tuần mô phỏng, 120 tấn/ca; quy mô 50 mỏ × 52 tuần):
+So sánh 3 phương án (2 tuần mô phỏng trong cùng một năm, 120 tấn/ca; quy mô 50 mỏ; chi phí năm = tuần đầu năm + 51 × tuần thường, vì lần ghi đầu năm chỉ phát sinh một lần):
 
-| Phương án | Giao dịch/tuần/mỏ | Gas/tuần/mỏ | Chi phí/năm, 50 mỏ (VND) | Chặn vượt hạn mức tức thời |
-| --- | ---: | ---: | ---: | --- |
-| A. Ghi theo ca (3 ca/ngày) | 21 | 1.404.210 | 328.585.140 | Có – từ chối ngay ca làm vượt |
-| B. Ghi theo ngày | 7 | 479.562 | 112.217.508 | Chậm tới 1 ngày |
-| C. Gốc Merkle theo tuần | 1 | 102.748 | 24.043.032 | Không – chỉ phát hiện sau, tới 7 ngày |
+| Phương án | Giao dịch/tuần/mỏ | Gas tuần đầu năm | Gas tuần thường | Chi phí/năm, 50 mỏ (VND) | Chặn vượt hạn mức tức thời |
+| --- | ---: | ---: | ---: | ---: | --- |
+| A. Ghi theo ca (3 ca/ngày) | 21 | 1.404.234 | 1.387.122 | 324.663.552 | Có – từ chối ngay ca làm vượt |
+| B. Ghi theo ngày | 7 | 479.562 | 462.450 | 108.290.304 | Chậm tới 1 ngày |
+| C. Gốc Merkle theo tuần | 1 | 102.748 | 85.648 | 20.118.582 | Không – chỉ phát hiện sau, tới 7 ngày |
 
 Giá gas và tỷ giá là **giả định**. Trên chuỗi liên kết (PoA/QBFT) do các cơ quan tự vận hành thì phí giao dịch thực tế có thể bằng 0; khi đó chi phí chính là hạ tầng nút. Con số trên dùng để so sánh tương đối giữa các phương án.
 

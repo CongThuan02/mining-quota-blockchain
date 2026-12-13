@@ -18,7 +18,7 @@ Table: Bảng C.1. Cấu trúc mã nguồn
 
 ### C1.1. Thiết kế hợp đồng `MiningQuota`
 
-Hợp đồng viết bằng Solidity `^0.8.24`, biên dịch bằng solc 0.8.28 [33]. Kích thước bytecode là 14.977 byte, dưới giới hạn 24.576 byte của EIP-170.
+Hợp đồng viết bằng Solidity `^0.8.24`, biên dịch bằng solc 0.8.28 [33]. Kích thước bytecode là 14.977 byte, dưới giới hạn 24.576 byte của EIP-170 [44].
 
 **Vai trò (3 vai trò):**
 
@@ -155,15 +155,18 @@ MiningQuotaModule#MiningQuota - 0x5FbDB2315678afecb367f032d93F642f64180aa3
 3. **Lắng nghe sự kiện mới** bằng một bộ lắng nghe `"*"` kèm hàng đợi để in đúng thứ tự.
 4. Áp dụng **quy tắc cảnh báo**: khi gặp `QuotaWarning` thì in `⚠ CẢNH BÁO 90%`. Ngoài ra script in phần trăm hạn mức sau mỗi ca (theo hạn mức tại thời điểm đó), cùng các đề xuất và phê duyệt 2/3.
 
-Script `scripts/simulate.ts` tạo dữ liệu giả: ghi 5 ca, thử ghi một ca vượt hạn mức, rồi để hai cán bộ nâng hạn mức. Đầu ra thực tế của monitor khi đang lắng nghe:
+Script `scripts/simulate.ts` tạo dữ liệu giả: ghi 5 ca, thử ghi một ca vượt hạn mức, rồi để hai cán bộ nâng hạn mức. Dưới đây là **trích đoạn nguyên văn** đầu ra của monitor khi đang lắng nghe (bỏ các khối #3, #4 và #7 cho gọn; đầy đủ ở mục 5 của `ket_qua_chay.txt`):
 
 ```text
-[mới] #5 MO-THAN-01 ngày 2026-12-08 ca 3: +25000 tấn, lũy kế 2026 = 85000 tấn (85.0%)
-[mới] #6 MO-THAN-01 ngày 2026-12-09 ca 1: +6000 tấn, lũy kế 2026 = 91000 tấn (91.0%)
+[mới] #5 MO-THAN-01 ngày 2026-12-12 ca 3: +25000 tấn, lũy kế 2026 = 85000 tấn (85.0% hạn mức)
+[mới] #6 MO-THAN-01 ngày 2026-12-13 ca 1: +6000 tấn, lũy kế 2026 = 91000 tấn (91.0% hạn mức)
 [mới] #6 ⚠ CẢNH BÁO 90%: mỏ MO-THAN-01 năm 2026 đã khai thác 91000/100000 tấn (91.0%)
-[mới] #8 Đề xuất #0: đổi hạn mức mỏ MO-THAN-01 thành 110000 tấn, ... (chờ 2/3 phê duyệt)
-[mới] #9 Đề xuất #0: 0x7099...79C8 phê duyệt (2/2)
+[mới] #8 Đề xuất #0: đổi hạn mức mỏ MO-THAN-01 thành 110000 tấn, người đề xuất
+       0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 (chờ 2/3 phê duyệt)
+[mới] #8 Đề xuất #0: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 phê duyệt (1/2)
+[mới] #9 Đề xuất #0: 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 phê duyệt (2/2)
 [mới] #9 Hạn mức mỏ MO-THAN-01: 100000 -> 110000 tấn (đề xuất #0)
+[mới] #10 MO-THAN-01 ngày 2026-12-13 ca 3: +5000 tấn, lũy kế 2026 = 101000 tấn (91.8% hạn mức)
 [mới] #10 ⚠ CẢNH BÁO 90%: mỏ MO-THAN-01 năm 2026 đã khai thác 101000/110000 tấn (91.8%)
 ```
 
@@ -199,26 +202,26 @@ Số liệu đo bằng `npx hardhat test --gas-stats` và `scripts/gas-compare.t
 | `proposeQuotaChange` (đề xuất + duyệt 1/3) | 152.109 | Tạo bản ghi đề xuất |
 | `proposeOperatorChange` (đề xuất đổi khóa mỏ) | 176.948 | Lưu thêm hai địa chỉ trong đề xuất |
 | `approve` (duyệt 2/3 + thực thi) | 81.230 | Tối đa 123.424 trong bộ kiểm thử, tùy loại đề xuất được thực thi |
-| `anchorWeek` (phương án Merkle tuần) | 102.748 | Một lần mỗi tuần |
+| `anchorWeek` (phương án Merkle tuần) | 102.748 | Tuần đầu năm; các tuần sau 85.648 |
 
 Table: Bảng C.4. Gas các hàm chính
 
 ### C3.2. So sánh ba phương án ghi sản lượng
 
-Kịch bản mô phỏng: 1 tuần, 3 ca/ngày, 120 tấn/ca. Quy đổi theo giả định **giá gas 1 gwei, 1 ETH = 90.000.000 VND, quy mô 50 mỏ × 52 tuần**. Đây là giả định để so sánh tương đối và đổi được bằng biến môi trường; trên chuỗi công khai, giá gas biến động theo cơ chế EIP-1559 [34]. Trên chuỗi liên kết có thể cấu hình phí bằng 0; khi đó chi phí thật là hạ tầng nút (Phần D4).
+Kịch bản mô phỏng: 2 tuần liên tiếp trong cùng một năm, 3 ca/ngày, 120 tấn/ca. Tuần đầu năm đắt hơn các tuần sau vì phải ghi mới các ô lũy kế (từ 0 lên khác 0); chi phí này chỉ phát sinh một lần mỗi năm, nên **chi phí năm = tuần đầu năm + 51 × tuần thường**. Quy đổi theo giả định **giá gas 1 gwei, 1 ETH = 90.000.000 VND, quy mô 50 mỏ**. Đây là giả định để so sánh tương đối và đổi được bằng biến môi trường; trên chuỗi công khai, giá gas biến động theo cơ chế EIP-1559 [34]. Trên chuỗi liên kết có thể cấu hình phí bằng 0; khi đó chi phí thật là hạ tầng nút (Phần D4).
 
-| Phương án | Giao dịch/tuần/mỏ | Gas/tuần/mỏ | Gas/năm (50 mỏ) | Chi phí/năm (VND) | Chặn vượt hạn mức tức thời |
-|-------------------------|----------:|-------------:|---------------:|---------------:|----------------------|
-| A. Ghi theo ca (3 ca/ngày) – **nguyên mẫu** | 21 | 1.404.210 | 3.650.946.000 | 328.585.140 | **Có**: từ chối ngay ca làm vượt |
-| B. Ghi theo ngày | 7 | 479.562 | 1.246.861.200 | 112.217.508 | Chậm tới 1 ngày |
-| C. Gốc Merkle theo tuần | 1 | 102.748 | 267.144.800 | 24.043.032 | **Không**: chỉ phát hiện sau, tới 7 ngày |
+| Phương án (số giao dịch/tuần/mỏ) | Gas tuần đầu năm | Gas tuần thường | Chi phí/năm, 50 mỏ (VND) | Chặn vượt hạn mức tức thời |
+|-----------------------|----------------:|----------------:|-----------------:|----------------------|
+| A. Ghi theo ca, 3 ca/ngày (21) – **nguyên mẫu** | 1.404.234 | 1.387.122 | 324.663.552 | **Có**: từ chối ngay ca làm vượt |
+| B. Ghi theo ngày (7) | 479.562 | 462.450 | 108.290.304 | Chậm tới 1 ngày |
+| C. Gốc Merkle theo tuần (1) | 102.748 | 85.648 | 20.118.582 | **Không**: chỉ phát hiện sau, tới 7 ngày |
 
 Table: Bảng C.5. So sánh chi phí ba phương án (đầu ra `gas-compare.ts`)
 
 **Phân tích.**
 
-- A tốn gấp **2,9 lần** B và **13,7 lần** C.
-- B dùng cùng hàm `recordShift`, chỉ khác số lần gọi. Mỏ vẫn có thể khai thác vượt trong ngày, và chỉ bị chặn khi ghi tổng cuối ngày.
+- Tính theo năm, A tốn gấp **3,0 lần** B và **16,1 lần** C.
+- B dùng cùng hàm `recordShift`, gọi một lần mỗi ngày với tổng sản lượng của 3 ca (script ghi vào ô "ca 1" của ngày), nên không cần hợp đồng riêng. Mỏ vẫn có thể khai thác vượt trong ngày, và chỉ bị chặn khi ghi tổng cuối ngày.
 - C rẻ nhất nhưng vi phạm yêu cầu riêng 1 của đề. Kiểm thử #22 cho thấy hợp đồng chỉ phát `QuotaBreachDetected` sau khi sản lượng đã vượt. Tổng tuần trong C là số **mỏ tự khai** khi neo; hợp đồng không chứng minh được tổng này khớp với tổng các lá Merkle (G7). Muốn ràng buộc, kiểm toán phải lấy toàn bộ lá ngoài chuỗi để cộng lại.
 
 Nếu **ghi trực tiếp lên chuỗi**, thì với yêu cầu "từ chối khi vượt hạn mức", **A là phương án duy nhất đáp ứng đúng**. Chênh lệch chi phí chỉ đáng kể nếu chạy trên chuỗi có phí thị trường; trên chuỗi liên kết phí bằng 0, khoản chênh này gần như biến mất. Lưu ý phương án P3 ở Phần B khác phương án C ở đây: trong P3, quy tắc hạn mức do phần mềm CSDL thực thi ngay khi ghi, còn gốc Merkle tuần chỉ dùng làm bằng chứng chống sửa.

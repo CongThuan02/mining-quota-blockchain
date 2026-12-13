@@ -78,8 +78,10 @@ styles = set_run(styles, "TOCHeading", FONT + '<w:b /><w:color w:val="000000" />
 styles = set_run(styles, "Caption", FONT + '<w:i /><w:sz w:val="24" /><w:szCs w:val="24" />')
 styles = add_ppr(styles, "Caption", '<w:jc w:val="center" />')
 styles = add_ppr(styles, "TableCaption", '<w:spacing w:before="120" w:after="60" />')
-# Mã nguồn
-styles = set_run(styles, "VerbatimChar", '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas" /><w:sz w:val="17" /><w:szCs w:val="17" />')
+# Mã nguồn: Courier New có sẵn trên cả Windows và macOS và có đủ chữ tiếng Việt dựng sẵn.
+# (Consolas không có trên macOS; LibreOffice thay bằng font khác làm lệch dấu tiếng Việt trong PDF.)
+CODE_FONT = '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:eastAsia="Courier New" w:cs="Courier New" />'
+styles = set_run(styles, "VerbatimChar", CODE_FONT + '<w:sz w:val="15" /><w:szCs w:val="15" />')
 # Bảng có viền
 border = "".join(f'<w:{e} w:val="single" w:sz="4" w:space="0" w:color="808080" />' for e in ["top", "left", "bottom", "right", "insideH", "insideV"])
 styles = re.sub(r'(w:styleId="Table">.*?<w:tblPr>)', r'\1<w:tblBorders>' + border + "</w:tblBorders>", styles, count=1, flags=re.S)
@@ -92,7 +94,11 @@ extra_styles = (
     '<w:style w:type="paragraph" w:customStyle="1" w:styleId="SourceCode"><w:name w:val="Source Code" />'
     '<w:basedOn w:val="Normal" /><w:link w:val="VerbatimChar" /><w:pPr><w:wordWrap w:val="off" />'
     '<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2" /><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto" /></w:pPr>'
-    '<w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas" /><w:sz w:val="17" /><w:szCs w:val="17" /></w:rPr></w:style>'
+    '<w:rPr>' + CODE_FONT + '<w:sz w:val="15" /><w:szCs w:val="15" /></w:rPr></w:style>'
+    # Danh mục tài liệu tham khảo: 11 pt, giãn dòng đơn, căn trái (URL dài không bị giãn chữ)
+    '<w:style w:type="paragraph" w:customStyle="1" w:styleId="TaiLieuThamKhao"><w:name w:val="Tai lieu tham khao" />'
+    '<w:basedOn w:val="Normal" /><w:pPr><w:spacing w:before="0" w:after="20" w:line="240" w:lineRule="auto" />'
+    '<w:jc w:val="left" /></w:pPr><w:rPr><w:sz w:val="22" /><w:szCs w:val="22" /></w:rPr></w:style>'
 )
 styles = styles.replace("</w:styles>", extra_styles + "</w:styles>")
 files["word/styles.xml"] = styles.encode()

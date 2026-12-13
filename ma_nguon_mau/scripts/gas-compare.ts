@@ -35,29 +35,35 @@ fn.push(["registerMine", await gasOf(mq.registerMine(mineShift, opShift.address,
 await mq.registerMine(mineDay, opDay.address, QUOTA, ethers.id("GP-B"));
 await anchor.registerMine(mineWeek, opWeek.address, QUOTA);
 
-// Mô phỏng 1 tuần (7 ngày x 3 ca), mỗi ca 120 tấn.
+// Mô phỏng 2 tuần (7 ngày x 3 ca), mỗi ca 120 tấn, bắt đầu 02/03/2027 để cả 2 tuần nằm trong cùng một năm.
+// Tuần 1 chứa các lần ghi đầu tiên của năm (ô lũy kế, tổng tuần đi từ 0 lên khác 0), đắt hơn các tuần sau;
+// vì vậy chi phí năm = tuần 1 + 51 x tuần 2, không lấy tuần 1 nhân 52.
+await networkHelpers.time.increaseTo(Date.UTC(2027, 2, 2, 1) / 1000);
 const startDay = Number(await mq.currentDay());
-let gasShift = 0n, gasDay = 0n;
+const gasShift = [0n, 0n], gasDay = [0n, 0n], gasWeek = [0n, 0n];
 const shiftGas: bigint[] = [];
-const records: ShiftRecord[] = [];
-for (let d = 0; d < 7; d++) {
-  const day = startDay + d;
-  for (let s = 1; s <= 3; s++) {
-    const docHash = ethers.id(`A-${day}-${s}`);
-    const g = await gasOf(mq.connect(opShift).recordShift(day, s, SHIFT_TONS, docHash));
-    shiftGas.push(g);
-    gasShift += g;
-    records.push({ day, shift: s, amount: SHIFT_TONS, docHash });
+for (let w = 0; w < 2; w++) {
+  const records: ShiftRecord[] = [];
+  for (let d = 0; d < 7; d++) {
+    const day = startDay + w * 7 + d;
+    for (let s = 1; s <= 3; s++) {
+      const docHash = ethers.id(`A-${day}-${s}`);
+      const g = await gasOf(mq.connect(opShift).recordShift(day, s, SHIFT_TONS, docHash));
+      shiftGas.push(g);
+      gasShift[w] += g;
+      records.push({ day, shift: s, amount: SHIFT_TONS, docHash });
+    }
+    gasDay[w] += await gasOf(mq.connect(opDay).recordShift(day, 1, SHIFT_TONS * 3n, ethers.id(`B-${day}`)));
+    await networkHelpers.time.increase(86_400);
   }
-  gasDay += await gasOf(mq.connect(opDay).recordShift(day, 1, SHIFT_TONS * 3n, ethers.id(`B-${day}`)));
-  await networkHelpers.time.increase(86_400);
+  const weekStart = startDay + w * 7;
+  gasWeek[w] = await gasOf(anchor.connect(opWeek).anchorWeek(weekStart, merkleRoot(records.map(shiftLeaf)), SHIFT_TONS * 21n));
 }
-const weekTotal = SHIFT_TONS * 21n;
-const gasWeek = await gasOf(anchor.connect(opWeek).anchorWeek(startDay, merkleRoot(records.map(shiftLeaf)), weekTotal));
 
 fn.push(["recordShift – ca đầu tiên của năm (ghi mới lũy kế)", shiftGas[0]]);
 fn.push(["recordShift – ca tiếp theo", shiftGas[1]]);
-fn.push(["anchorWeek (1 gốc Merkle/tuần)", gasWeek]);
+fn.push(["anchorWeek (1 gốc Merkle/tuần, tuần đầu năm)", gasWeek[0]]);
+fn.push(["anchorWeek (các tuần sau)", gasWeek[1]]);
 fn.push(["proposeQuotaChange (đề xuất + phê duyệt 1/3)", await gasOf(mq.connect(o1).proposeQuotaChange(mineShift, QUOTA + 1n))]);
 fn.push(["approve (phê duyệt 2/3 + thực thi)", await gasOf(mq.connect(o2).approve(0))]);
 
@@ -65,14 +71,15 @@ console.log(`\nGiả định: giá gas ${GAS_PRICE_GWEI} gwei, 1 ETH = ${ETH_VND
 console.log("| Hàm | Gas | Chi phí 1 lần (VND) |\n|---|---:|---:|");
 for (const [name, g] of fn) console.log(`| ${name} | ${g} | ${vnd(g)} |`);
 
-const rows: [string, number, bigint, string][] = [
+const rows: [string, number, bigint[], string][] = [
   ["A. Ghi theo ca (3 ca/ngày)", 21, gasShift, "Có – từ chối ngay ca làm vượt"],
   ["B. Ghi theo ngày", 7, gasDay, "Chậm tới 1 ngày"],
   ["C. Gốc Merkle theo tuần", 1, gasWeek, "Không – chỉ phát hiện sau tới 7 ngày"],
 ];
-console.log(`\n| Phương án | Giao dịch/tuần/mỏ | Gas/tuần/mỏ | Gas/năm (${MINES} mỏ) | Chi phí/năm (${MINES} mỏ, VND) | Chặn vượt hạn mức tức thời |`);
-console.log("|---|---:|---:|---:|---:|---|");
-for (const [name, txs, g, block] of rows) {
-  const yearly = g * 52n * BigInt(MINES);
-  console.log(`| ${name} | ${txs} | ${g} | ${yearly} | ${vnd(yearly)} | ${block} |`);
+console.log(`\nChi phí năm = tuần đầu năm + 51 x tuần thường (lần ghi đầu năm chỉ phát sinh 1 lần/năm).`);
+console.log(`\n| Phương án | Giao dịch/tuần/mỏ | Gas tuần đầu năm | Gas tuần thường | Gas/năm (${MINES} mỏ) | Chi phí/năm (${MINES} mỏ, VND) | Chặn vượt hạn mức tức thời |`);
+console.log("|---|---:|---:|---:|---:|---:|---|");
+for (const [name, txs, [first, normal], block] of rows) {
+  const yearly = (first + 51n * normal) * BigInt(MINES);
+  console.log(`| ${name} | ${txs} | ${first} | ${normal} | ${yearly} | ${vnd(yearly)} | ${block} |`);
 }

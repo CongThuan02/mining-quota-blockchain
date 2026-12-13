@@ -2,7 +2,7 @@
 
 ## B.1. Các bên, luồng dữ liệu và quan hệ tin cậy
 
-![Hình B.1. Các bên, luồng dữ liệu và ranh giới trên/ngoài chuỗi (nét đậm: giao dịch ghi)](hinh/b1_cac_ben.png){width=100%}
+![Hình B.1. Các bên, luồng dữ liệu và ranh giới trên/ngoài chuỗi (nét đậm: giao dịch ghi)](hinh/b1_cac_ben.png){width=80%}
 
 | Bên | Ghi gì | Đọc gì | Cần tin ai / về điều gì | Động cơ, xung đột lợi ích |
 |-------------|------------------|-----------------|--------------------------|--------------------------|
@@ -17,7 +17,7 @@ Table: Bảng B.1. Ai ghi, ai đọc, ai cần tin ai
 
 ## B.2. Đi qua sơ đồ quyết định "Có cần blockchain không?"
 
-![Hình B.2. Sơ đồ quyết định của Wüst và Gervais [2] áp dụng cho Đề 7 (ô xanh: kết quả khi trả lời "Không" ở câu 3; ô vàng: kết quả khi trả lời "Có")](hinh/b2_so_do_quyet_dinh.png){width=100%}
+![Hình B.2. Sơ đồ quyết định của Wüst và Gervais [2] áp dụng cho Đề 7 (ô xanh: kết quả khi trả lời "Không" ở câu 3; ô vàng: kết quả khi trả lời "Có")](hinh/b2_so_do_quyet_dinh.png){width=65%}
 
 | Câu hỏi [2] | Trả lời cho Đề 7 | Hệ quả |
 |----------------------|--------------------------------------------------|----------------------------|
@@ -110,7 +110,7 @@ Table: Bảng B.6. Độ nhạy mạnh (±15 điểm phần trăm)
 - K2 không làm đổi thứ tự vì P1, P2, P3 cùng 5 điểm.
 - **Không có trọng số đơn lẻ nào trong khoảng 0–60% làm P2 dẫn đầu.**
 
-**Khi nào P2 mới hợp lý?** Điểm yếu của P2 nằm ở chi phí (K4) và vận hành (K5), vì các cơ quan phải tự dựng và vận hành 4 nút. Nếu đã có **hạ tầng chuỗi liên kết dùng chung** do Nhà nước vận hành (ví dụ một nền tảng cấp phép quốc gia như NDAChain [27], nếu tương thích EVM), điểm của P2 có thể tăng lên K4 = 4, K5 = 3. Khi đó P2 đạt **4,10 điểm**, vượt P1 và P3 (4,05). Kịch bản này cũng do `decision-matrix.mjs` tính.
+**Khi nào P2 mới hợp lý?** Điểm yếu của P2 nằm ở chi phí (K4) và vận hành (K5), vì các cơ quan phải tự dựng và vận hành 4 nút. Nếu đã có **hạ tầng chuỗi liên kết dùng chung** do Nhà nước vận hành (ví dụ NDAChain, nền tảng chuỗi khối quốc gia có cấp phép [27], nếu tương thích EVM), điểm của P2 có thể tăng lên K4 = 4, K5 = 3. Khi đó P2 đạt **4,10 điểm**, vượt P1 và P3 (4,05). Kịch bản này cũng do `decision-matrix.mjs` tính.
 
 **Diễn giải.**
 
@@ -129,7 +129,7 @@ Table: Bảng B.6. Độ nhạy mạnh (±15 điểm phần trăm)
 | `docHash` của biên bản ca, `licenseHash` của giấy phép | Trên chuỗi | Cam kết toàn vẹn, kích thước cố định 32 byte (G1–G3) |
 | Đề xuất, phê duyệt, địa chỉ cán bộ | Trên chuỗi | Bằng chứng không chối bỏ được của quy trình 2/3 |
 | Biên bản ca, phiếu cân, ảnh, dữ liệu cân điện tử | **Ngoài chuỗi** (kho có phân quyền) | Dung lượng lớn; có thể chứa dữ liệu cá nhân (tên trưởng ca, người lái xe); phải xóa hoặc sửa được [22] |
-| Họ tên, CCCD của cán bộ và người lao động; ánh xạ địa chỉ → người | **Ngoài chuỗi** | Dữ liệu cá nhân; không băm lên chuỗi kể cả khi có muối (G2) |
+| Họ tên, CCCD của cán bộ và người lao động; ánh xạ địa chỉ → người | **Ngoài chuỗi** | Dữ liệu cá nhân; không băm lên chuỗi kể cả khi có muối (G2), chặt hơn mức Nghị định 356/2025 cho phép [46] |
 | Giấy phép gốc, quyết định điều chỉnh hạn mức (văn bản giấy hoặc điện tử) | **Ngoài chuỗi** | Văn bản pháp lý có chữ ký số theo Luật Giao dịch điện tử [24]; trên chuỗi chỉ giữ băm |
 
 Table: Bảng B.7. Phân loại dữ liệu trên/ngoài chuỗi

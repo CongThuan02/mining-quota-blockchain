@@ -26,7 +26,7 @@ Mở sẵn trên máy:
 | 3–4 | Triển khai bằng Ignition | Terminal 2: `npm run deploy:local` | "Ignition triển khai hợp đồng với 3 cán bộ (tài khoản 0–2) và đăng ký mỏ MO-THAN-01 với hạn mức 100.000 tấn/năm (tài khoản 3)." |
 | 4–5 | Bật giám sát | Terminal 3: `npm run monitor` | "Script ethers v6 đọc lịch sử rồi lắng nghe sự kiện mới." |
 | 5–7 | **Phần chính**: tạo dữ liệu giả | Terminal 2: `npm run simulate:local`, rồi chỉ sang Terminal 3 | Chỉ lần lượt: ① lũy kế tăng theo từng ca; ② **⚠ CẢNH BÁO 90%** ở 91.000 tấn; ③ ca làm vượt hạn mức bị **từ chối** với `QuotaExceeded(…, 96000, 5000, 100000)` ở Terminal 2; ④ cán bộ 1 đề xuất, cán bộ 2 phê duyệt (**2/3**) nâng lên 110.000 tấn; ⑤ ghi lại thành công và cảnh báo lại ở 91,8% |
-| 7–8 | Chi phí | Báo cáo, Bảng C.5 (hoặc `npm run gas:compare`) | "Ghi theo ca tốn gấp 13,7 lần gom Merkle theo tuần, nhưng là phương án duy nhất chặn được vượt hạn mức ngay lập tức. Trên chuỗi liên kết phí có thể bằng 0." |
+| 7–8 | Chi phí | Báo cáo, Bảng C.5 (hoặc `npm run gas:compare`) | "Tính theo năm, ghi theo ca tốn gấp 16,1 lần gom Merkle theo tuần, nhưng là phương án duy nhất chặn được vượt hạn mức ngay lập tức. Trên chuỗi liên kết phí có thể bằng 0." |
 
 Nếu muốn **chạy lại từ đầu**: Ctrl+C ở Terminal 1, rồi `npm run demo:reset`, `npm run node`, và làm lại từ bước triển khai. Nếu không reset, `simulate` sẽ báo `ShiftAlreadyRecorded` vì các ca hôm nay đã được ghi rồi.
 

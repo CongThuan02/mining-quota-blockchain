@@ -24,6 +24,6 @@ Toàn bộ dữ liệu là **dữ liệu giả**. Nguyên mẫu chỉ chạy tr�
 - Với trọng số cơ sở, hai phương án **dựa trên CSDL** dẫn đầu: CSDL + chữ ký số + nhật ký kiểm toán (P1) và phương án đó kèm neo gốc Merkle lên chuỗi (P3), cùng 4,05/5 điểm. Chuỗi liên kết QBFT với hợp đồng `MiningQuota` (P2) đạt 3,60. Ở mọi kịch bản độ nhạy ±15% và khi quét từng trọng số từ 0% đến 60%, P2 không dẫn đầu.
 - Khuyến nghị **P3**; chỉ chuyển sang P2 khi có hạ tầng chuỗi liên kết dùng chung giúp giảm chi phí và gánh nặng vận hành (khi đó P2 đạt 4,10 điểm), cùng ít nhất 3–4 tổ chức độc lập giữ validator.
 - Nguyên mẫu đáp ứng đủ 4 yêu cầu riêng của đề và đạt 22/22 kiểm thử, trong đó 15 kiểm thử có kịch bản lỗi. Mọi thao tác nhạy cảm (điều chỉnh hạn mức, đổi khóa mỏ, thay cán bộ) đều cần 2/3 cán bộ.
-- Ghi theo ca tốn gấp 13,7 lần gom gốc Merkle theo tuần, nhưng là cách ghi lên chuỗi duy nhất chặn được vượt hạn mức ngay khi xảy ra.
+- Tính theo năm, ghi theo ca tốn gấp 16,1 lần gom gốc Merkle theo tuần, nhưng là cách ghi lên chuỗi duy nhất chặn được vượt hạn mức ngay khi xảy ra.
 
 **Cấu trúc báo cáo.** Phần A – Nền tảng; Phần B – Lựa chọn kiến trúc; Phần C – Xây dựng và vận hành nguyên mẫu; Phần D – Đánh giá, đề xuất và kết luận. Cuối báo cáo là tài liệu tham khảo, phụ lục hướng dẫn chạy lại và bảng khai báo sử dụng AI.
