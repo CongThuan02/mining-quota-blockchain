@@ -6,10 +6,10 @@
 
 | Bên | Ghi gì | Đọc gì | Cần tin ai / về điều gì | Động cơ, xung đột lợi ích |
 |-------------|------------------|-----------------|--------------------------|--------------------------|
-| **Mỏ** (địa chỉ vận hành) | Sản lượng từng ca, `docHash` biên bản | Hạn mức, lũy kế của mình | Tin rằng hạn mức không bị cán bộ sửa tùy tiện, và lần ghi của mình không bị xóa | Có động cơ khai thiếu để không chạm hạn mức; có thể bị một cán bộ gây khó dễ |
-| **Cơ quan quản lý** (3 cán bộ) | Đăng ký mỏ, cấp hạn mức ban đầu; đề xuất và phê duyệt điều chỉnh (2/3) | Toàn bộ; nhận cảnh báo 90% | Tin số liệu mỏ khai (cần đối chiếu); tin rằng không cán bộ nào tự nâng hạn mức | Một cán bộ có thể bị mua chuộc để nâng hạn mức cho một mỏ |
-| **Kiểm toán** | Không ghi lên hợp đồng (chỉ chạy nút hoặc đọc) | Lũy kế, lịch sử đề xuất, `docHash`; bản gốc ở kho | Không muốn phải tin bên vận hành hệ thống | Cần bằng chứng sổ sách không bị sửa sau sự việc |
-| **Validator** (4 tổ chức) | Ký khối | Toàn bộ | Tin rằng tối đa 1 validator gian lận (G14) | Có thể bị gây áp lực để kiểm duyệt giao dịch |
+| Mỏ (địa chỉ vận hành) | Sản lượng từng ca, `docHash` biên bản | Hạn mức, lũy kế của mình | Tin rằng hạn mức không bị cán bộ sửa tùy tiện, và lần ghi của mình không bị xóa | Có động cơ khai thiếu để không chạm hạn mức; có thể bị một cán bộ gây khó dễ |
+| Cơ quan quản lý (3 cán bộ) | Đăng ký mỏ, cấp hạn mức ban đầu; đề xuất và phê duyệt điều chỉnh (2/3) | Toàn bộ; nhận cảnh báo 90% | Tin số liệu mỏ khai (cần đối chiếu); tin rằng không cán bộ nào tự nâng hạn mức | Một cán bộ có thể bị mua chuộc để nâng hạn mức cho một mỏ |
+| Kiểm toán | Không ghi lên hợp đồng (chỉ chạy nút hoặc đọc) | Lũy kế, lịch sử đề xuất, `docHash`; bản gốc ở kho | Không muốn phải tin bên vận hành hệ thống | Cần bằng chứng sổ sách không bị sửa sau sự việc |
+| Validator (4 tổ chức) | Ký khối | Toàn bộ | Tin rằng tối đa 1 validator gian lận (G14) | Có thể bị gây áp lực để kiểm duyệt giao dịch |
 
 Table: Bảng B.1. Ai ghi, ai đọc, ai cần tin ai
 
@@ -35,10 +35,10 @@ Sơ đồ chỉ là điểm khởi đầu và kết quả của nó phụ thuộ
 
 **Bốn phương án.**
 
-- **P1 – CSDL + chữ ký số + nhật ký kiểm toán** (không dùng blockchain). Một CSDL do cơ quan quản lý vận hành. Mỏ ký số từng báo cáo ca. Nhật ký chỉ thêm, liên kết băm theo kiểu nhật ký chống sửa đổi [36], [39]. Quy tắc hạn mức và đa phê duyệt được cài trong phần mềm.
-- **P2 – Chuỗi liên kết QBFT + hợp đồng `MiningQuota`** (nguyên mẫu): 4 validator thuộc 4 tổ chức; quy tắc nằm trong hợp đồng.
-- **P3 – P1 + neo gốc Merkle theo tuần lên chuỗi công khai**: quy tắc vẫn do phần mềm của P1 thực thi ngay khi ghi; mỗi tuần công bố thêm một gốc Merkle của nhật ký, tương tự nhật ký minh bạch [37] hay KSI của Estonia [38].
-- **P4 – Chuỗi công khai (Layer 2) + `MiningQuota`**: triển khai cùng hợp đồng lên một rollup công khai.
+- P1 – CSDL + chữ ký số + nhật ký kiểm toán (không dùng blockchain). Một CSDL do cơ quan quản lý vận hành. Mỏ ký số từng báo cáo ca. Nhật ký chỉ thêm, liên kết băm theo kiểu nhật ký chống sửa đổi [36], [39]. Quy tắc hạn mức và đa phê duyệt được cài trong phần mềm.
+- P2 – Chuỗi liên kết QBFT + hợp đồng `MiningQuota` (nguyên mẫu): 4 validator thuộc 4 tổ chức; quy tắc nằm trong hợp đồng.
+- P3 – P1 + neo gốc Merkle theo tuần lên chuỗi công khai: quy tắc vẫn do phần mềm của P1 thực thi ngay khi ghi; mỗi tuần công bố thêm một gốc Merkle của nhật ký, tương tự nhật ký minh bạch [37] hay KSI của Estonia [38].
+- P4 – Chuỗi công khai (Layer 2) + `MiningQuota`: triển khai cùng hợp đồng lên một rollup công khai.
 
 **Tiêu chí, trọng số và căn cứ.** Mỗi tiêu chí đo một tính chất, để không chấm trùng một ưu điểm hai lần. Đặc biệt, khả năng "bên vận hành bỏ qua được quy tắc" chỉ được tính ở K1, không tính lại ở K2.
 
@@ -55,11 +55,11 @@ Table: Bảng B.3. Tiêu chí và căn cứ trọng số
 
 Điểm chấm theo thang 1–5, trong đó 5 là tốt nhất theo tiêu chí. Lập luận chính cho từng điểm:
 
-- **K1.** P1 = 2: quản trị viên CSDL vẫn xóa hoặc viết lại được cả nhật ký, hoặc sửa phần mềm để bỏ qua bước 2/3, nếu nhật ký không được neo ra ngoài. P3 = 3: sau khi neo thì việc sửa bị phát hiện, nhưng trong tuần chưa neo vẫn sửa được và phần mềm vẫn do một bên kiểm soát. P2 = 4: cần 2 validator thông đồng (G14). P4 = 5.
-- **K2.** P1, P2, P3 = 5: cả ba đều từ chối giao dịch vượt hạn mức ngay khi ghi; ở P1 và P3 là phần mềm CSDL, ở P2 là hợp đồng. P4 = 4: thời điểm có hiệu lực phụ thuộc bộ sắp xếp giao dịch (sequencer) của L2.
-- **K3.** P4 = 1: hạn mức và sản lượng bị công khai toàn cầu; cơ quan nhà nước phải nắm giữ ETH để trả phí. P3 = 4: chỉ công bố gốc băm, nhưng vẫn cần một lượng nhỏ tài sản mã hóa để trả phí neo.
-- **K4–K5.** Theo ước tính chi phí ở Phần D4.
-- **K6.** P3 và P4 = 5: ai cũng kiểm chứng được gốc đã neo. P2 = 4: kiểm toán chạy một nút của mình. P1 = 3: kiểm toán phải xin quyền truy cập từ bên vận hành.
+- K1. P1 = 2: quản trị viên CSDL vẫn xóa hoặc viết lại được cả nhật ký, hoặc sửa phần mềm để bỏ qua bước 2/3, nếu nhật ký không được neo ra ngoài. P3 = 3: sau khi neo thì việc sửa bị phát hiện, nhưng trong tuần chưa neo vẫn sửa được và phần mềm vẫn do một bên kiểm soát. P2 = 4: cần 2 validator thông đồng (G14). P4 = 5.
+- K2. P1, P2, P3 = 5: cả ba đều từ chối giao dịch vượt hạn mức ngay khi ghi; ở P1 và P3 là phần mềm CSDL, ở P2 là hợp đồng. P4 = 4: thời điểm có hiệu lực phụ thuộc bộ sắp xếp giao dịch (sequencer) của L2.
+- K3. P4 = 1: hạn mức và sản lượng bị công khai toàn cầu; cơ quan nhà nước phải nắm giữ ETH để trả phí. P3 = 4: chỉ công bố gốc băm, nhưng vẫn cần một lượng nhỏ tài sản mã hóa để trả phí neo.
+- K4–K5. Theo ước tính chi phí ở Phần D4.
+- K6. P3 và P4 = 5: ai cũng kiểm chứng được gốc đã neo. P2 = 4: kiểm toán chạy một nút của mình. P1 = 3: kiểm toán phải xin quyền truy cập từ bên vận hành.
 
 | Tiêu chí | Trọng số | P1 | P2 | P3 | P4 |
 |----------------------------------------|------------:|------------:|------------:|------------:|------------:|
@@ -69,7 +69,7 @@ Table: Bảng B.3. Tiêu chí và căn cứ trọng số
 | K4. Chi phí năm đầu | 20% | 5 | 2 | 4 | 3 |
 | K5. Độ phức tạp vận hành | 10% | 5 | 2 | 4 | 1 |
 | K6. Kiểm toán tự kiểm chứng | 10% | 3 | 4 | 5 | 5 |
-| **Điểm có trọng số** | 100% | **4,05** | **3,60** | **4,05** | **3,40** |
+| Điểm có trọng số | 100% | 4,05 | 3,60 | 4,05 | 3,40 |
 
 Table: Bảng B.4. Ma trận quyết định (đầu ra `scripts/decision-matrix.mjs`)
 

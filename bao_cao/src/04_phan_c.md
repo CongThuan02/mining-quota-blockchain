@@ -22,9 +22,9 @@ Hợp đồng viết bằng Solidity `^0.8.24`, biên dịch bằng solc 0.8.28 
 
 **Vai trò (3 vai trò):**
 
-- **Cán bộ quản lý**: 3 địa chỉ cố định khi triển khai.
-- **Mỏ**: mỗi mỏ có một địa chỉ vận hành.
-- **Kiểm toán**: chỉ đọc.
+- Cán bộ quản lý: 3 địa chỉ cố định khi triển khai.
+- Mỏ: mỗi mỏ có một địa chỉ vận hành.
+- Kiểm toán: chỉ đọc.
 
 Một địa chỉ không thể vừa là cán bộ vừa là mỏ (lỗi `AddressInUse`), để tách biệt nhiệm vụ.
 
@@ -75,9 +75,9 @@ function recordShift(uint32 day, uint8 shift, uint64 amount, bytes32 docHash) ex
 
 Hàm được viết theo thứ tự kiểm tra → cập nhật trạng thái → phát sự kiện, và không gọi ra hợp đồng ngoài, nên không có bề mặt tấn công tái nhập. Ba quyết định thiết kế cần giải thích:
 
-- **Ngày tính theo giờ Việt Nam**: `day = (timestamp + 7h)/86400`. Thư viện `DayCalendar` đổi ngày ra năm dương lịch bằng thuật toán *civil_from_days*, có kiểm thử ở các mốc năm nhuận và năm 2100.
-- **Năm lấy theo ngày của ca**, không theo thời điểm gửi giao dịch. Nhờ vậy ca 3 ngày 31/12 kết thúc sau nửa đêm vẫn được tính cho năm cũ.
-- **Lũy kế lưu theo khóa `(mỏ, năm)`**: năm mới tự bắt đầu từ 0 mà không cần giao dịch "đặt lại", đồng thời giữ nguyên lịch sử các năm trước cho kiểm toán.
+- Ngày tính theo giờ Việt Nam: `day = (timestamp + 7h)/86400`. Thư viện `DayCalendar` đổi ngày ra năm dương lịch bằng thuật toán *civil_from_days*, có kiểm thử ở các mốc năm nhuận và năm 2100.
+- Năm lấy theo ngày của ca, không theo thời điểm gửi giao dịch. Nhờ vậy ca 3 ngày 31/12 kết thúc sau nửa đêm vẫn được tính cho năm cũ.
+- Lũy kế lưu theo khóa `(mỏ, năm)`: năm mới tự bắt đầu từ 0 mà không cần giao dịch "đặt lại", đồng thời giữ nguyên lịch sử các năm trước cho kiểm toán.
 
 ![Hình C.1. Luồng ghi một ca: chữ ký ECDSA → msg.sender → kiểm tra → cập nhật → sự kiện](hinh/c2_ghi_ca.png){width=90%}
 
@@ -151,8 +151,8 @@ MiningQuotaModule#MiningQuota - 0x5FbDB2315678afecb367f032d93F642f64180aa3
 **Giám sát sự kiện bằng ethers v6** [32]. Script `scripts/monitor.mjs` hoạt động như sau:
 
 1. Tự đọc địa chỉ hợp đồng từ `ignition/deployments/chain-31337/`.
-2. **Đọc lịch sử** bằng `queryFilter("*")` trong 5.000 khối gần nhất.
-3. **Lắng nghe sự kiện mới** bằng một bộ lắng nghe `"*"` kèm hàng đợi để in đúng thứ tự.
+2. Đọc lịch sử bằng `queryFilter("*")` trong 5.000 khối gần nhất.
+3. Lắng nghe sự kiện mới bằng một bộ lắng nghe `"*"` kèm hàng đợi để in đúng thứ tự.
 4. Áp dụng quy tắc cảnh báo: khi gặp `QuotaWarning` thì in `⚠ CẢNH BÁO 90%`. Ngoài ra script in phần trăm hạn mức sau mỗi ca (theo hạn mức tại thời điểm đó), cùng các đề xuất và phê duyệt 2/3.
 
 Script `scripts/simulate.ts` tạo dữ liệu giả: ghi 5 ca, thử ghi một ca vượt hạn mức, rồi để hai cán bộ nâng hạn mức. Dưới đây là trích đoạn nguyên văn đầu ra của monitor khi đang lắng nghe (bỏ các khối #3, #4 và #7 cho gọn; đầy đủ ở mục 5 của `ket_qua_chay.txt`):
@@ -234,17 +234,17 @@ Có thể tối ưu thêm cho A theo cách sau: chống ghi trùng bằng một 
 
 | Lớp | Rủi ro | Biện pháp | Bằng chứng |
 |-------------|------------------------------|-----------------------------------|----------------------|
-| **Giao thức / đồng thuận** | Từ 2/4 validator thông đồng: dừng mạng, kiểm duyệt, hoặc ký hai khối mâu thuẫn (mất tính an toàn); từ 3/4: tự viết lại lịch sử; mạng dừng quá 1 ngày làm mất ca (G14, G16) | 4 validator ở 4 tổ chức độc lập; giám sát số validator trực tuyến và cảnh báo khi hai nút cùng ký hai khối ở một độ cao; mỗi tổ chức lưu bản sao để đối chiếu | Phân tích Phần A.4; ghi bù là việc cần bổ sung |
-| **Hợp đồng** | Sai phân quyền | Modifier `onlyOfficer`, kiểm tra `mineOf`; tách vai trò | Kiểm thử #2, #4, #13 |
+| Giao thức / đồng thuận | Từ 2/4 validator thông đồng: dừng mạng, kiểm duyệt, hoặc ký hai khối mâu thuẫn (mất tính an toàn); từ 3/4: tự viết lại lịch sử; mạng dừng quá 1 ngày làm mất ca (G14, G16) | 4 validator ở 4 tổ chức độc lập; giám sát số validator trực tuyến và cảnh báo khi hai nút cùng ký hai khối ở một độ cao; mỗi tổ chức lưu bản sao để đối chiếu | Phân tích Phần A.4; ghi bù là việc cần bổ sung |
+| Hợp đồng | Sai phân quyền | Modifier `onlyOfficer`, kiểm tra `mineOf`; tách vai trò | Kiểm thử #2, #4, #13 |
 |  | Một cán bộ tự nâng hạn mức | Đa chữ ký 2/3, mỗi người một phiếu, hết hạn 3 ngày | Kiểm thử #17, #13, #14 |
 |  | Khai lặp, khai lùi ngày | `ShiftAlreadyRecorded`, `MAX_LATE_DAYS` | Kiểm thử #6, #7 |
 |  | Tràn số; tái nhập | Solidity 0.8 tự kiểm tra tràn số; hợp đồng không gọi ra ngoài và không giữ ETH | Thiết kế; không cần `nonReentrant` |
 |  | Từ chối dịch vụ do vòng lặp không giới hạn | Không có vòng lặp theo dữ liệu người dùng (chỉ lặp 3 cán bộ) | Thiết kế |
 |  | Lệch `block.timestamp` | Validator chỉ lệch được vài giây; chỉ ảnh hưởng ca sát nửa đêm, nằm trong cửa sổ 1 ngày | Thiết kế |
 |  | Quyền nâng cấp bị lạm dụng | Hợp đồng không nâng cấp được, không có khóa quản trị toàn quyền | Thiết kế; nâng cấp = triển khai mới theo quyết định liên minh |
-| **Dữ liệu đầu vào / oracle** | Mỏ khai thiếu sản lượng; biên bản giả (G4) | Cân điện tử ký số tại nguồn; kiểm toán chọn mẫu và đối chiếu `verifyShiftDocument`; đối chiếu với thuế tài nguyên và vận chuyển | Kiểm thử #3 (đối chiếu băm); chưa chặn được khai thiếu |
+| Dữ liệu đầu vào / oracle | Mỏ khai thiếu sản lượng; biên bản giả (G4) | Cân điện tử ký số tại nguồn; kiểm toán chọn mẫu và đối chiếu `verifyShiftDocument`; đối chiếu với thuế tài nguyên và vận chuyển | Kiểm thử #3 (đối chiếu băm); chưa chặn được khai thiếu |
 |  | Ghi nhầm số liệu, không sửa được | Đề xuất bổ sung hàm điều chỉnh có 2/3 phê duyệt, ghi thành bản ghi mới (giữ lịch sử) | Giới hạn của nguyên mẫu |
-| **Khóa và người vận hành** | Lộ khóa mỏ | Đổi khóa bằng đề xuất `proposeOperatorChange` (2/3); kiểm tra lại địa chỉ mới khi thực thi | Kiểm thử #19, #20 |
+| Khóa và người vận hành | Lộ khóa mỏ | Đổi khóa bằng đề xuất `proposeOperatorChange` (2/3); kiểm tra lại địa chỉ mới khi thực thi | Kiểm thử #19, #20 |
 |  | Lộ khóa một cán bộ | Không đủ 2/3 để đổi hạn mức hay chiếm quyền ghi của mỏ; thay cán bộ bằng 2/3; vô hiệu đề xuất cũ | Kiểm thử #17, #18, #19 |
 |  | Ký mù / giao diện bị tráo (vụ Bybit [15]) | Ví phần cứng hiển thị rõ `proposalId`, mã mỏ, hạn mức mới; đối chiếu với văn bản trước khi ký | Quy trình (Phần D3) |
 |  | Lộ khóa trong mã nguồn/CI | Không có khóa hay API key trong mã; tài khoản cục bộ chỉ dùng trên 31337 | Kiểm tra `README`, CI |

@@ -2,9 +2,9 @@
 
 Theo cách phân tích của bài giảng [1] và NIST [35], giải pháp dựa vào ba nhóm cơ chế:
 
-- **Hàm băm và cây Merkle**: bảo đảm toàn vẹn chứng từ.
-- **Chữ ký số ECDSA và địa chỉ tài khoản**: xác định ai ghi, ai phê duyệt.
-- **Đồng thuận** của nền tảng được chọn: quyết định thứ tự và tính hoàn tất của bản ghi.
+- Hàm băm và cây Merkle: bảo đảm toàn vẹn chứng từ.
+- Chữ ký số ECDSA và địa chỉ tài khoản: xác định ai ghi, ai phê duyệt.
+- Đồng thuận của nền tảng được chọn: quyết định thứ tự và tính hoàn tất của bản ghi.
 
 Với mỗi cơ chế, phần này nêu cách hoạt động, vai trò trong Đề 7, giả định an toàn (G1–G17) và hậu quả trong đề tài nếu giả định bị phá vỡ. Mọi ví dụ do script `scripts/part-a-demo.ts` sinh ra trên dữ liệu giả.
 
@@ -21,9 +21,9 @@ Table: Bảng A.1. Cơ chế nền tảng và vị trí sử dụng
 
 **Cơ chế.** Hàm băm $H$ ánh xạ dữ liệu có độ dài tùy ý thành chuỗi có độ dài cố định; Ethereum dùng Keccak-256 với đầu ra 256 bit. Các tính chất an toàn cần dùng [1], [3]:
 
-- **Kháng tiền ảnh**: biết $y$, không tìm được $x$ để $H(x)=y$.
-- **Kháng tiền ảnh thứ hai**: biết $x$, không tìm được $x' \ne x$ có cùng giá trị băm.
-- **Kháng va chạm**: không tìm được cặp bất kỳ có cùng giá trị băm. Với 256 bit, tấn công ngày sinh cần khoảng $2^{128}$ phép băm.
+- Kháng tiền ảnh: biết $y$, không tìm được $x$ để $H(x)=y$.
+- Kháng tiền ảnh thứ hai: biết $x$, không tìm được $x' \ne x$ có cùng giá trị băm.
+- Kháng va chạm: không tìm được cặp bất kỳ có cùng giá trị băm. Với 256 bit, tấn công ngày sinh cần khoảng $2^{128}$ phép băm.
 
 Keccak-256 khác SHA3-256 chuẩn FIPS 202 ở quy tắc đệm [6].
 
@@ -31,10 +31,10 @@ Keccak-256 khác SHA3-256 chuẩn FIPS 202 ở quy tắc đệm [6].
 
 | Giả định | Hậu quả trong Đề 7 nếu bị phá vỡ |
 |-----------------------------------|-----------------------------------------------------------------|
-| **G1.** Keccak-256 kháng tiền ảnh thứ hai, kháng va chạm | Mỏ tạo được một biên bản khác (ít tấn hơn) có cùng `docHash` rồi thay vào kho; kiểm toán đối chiếu vẫn "khớp", nên mất khả năng phát hiện sửa chứng từ |
-| **G2.** Đầu vào đủ entropy | Băm không che giấu dữ liệu dễ đoán. Ví dụ dưới đây dò ra mã mỏ chỉ sau 106 lần thử. Nếu băm số CCCD hay họ tên cán bộ mà không có muối rồi ghi lên chuỗi, thì thực chất vẫn công bố dữ liệu cá nhân [22] |
-| **G3.** Bản gốc được lưu giữ; quy tắc tuần tự hóa cố định | Mất bản gốc thì `docHash` vô dụng; đổi định dạng JSON thì băm lại không khớp, gây báo động giả |
-| **G4.** Dữ liệu đưa vào là đúng sự thật (bài toán oracle) | Mỏ khai thiếu từ đầu thì chuỗi lưu trung thực con số sai; cần đối chiếu độc lập bằng cân điện tử, hóa đơn, thuế (Phần C3, D) |
+| G1. Keccak-256 kháng tiền ảnh thứ hai, kháng va chạm | Mỏ tạo được một biên bản khác (ít tấn hơn) có cùng `docHash` rồi thay vào kho; kiểm toán đối chiếu vẫn "khớp", nên mất khả năng phát hiện sửa chứng từ |
+| G2. Đầu vào đủ entropy | Băm không che giấu dữ liệu dễ đoán. Ví dụ dưới đây dò ra mã mỏ chỉ sau 106 lần thử. Nếu băm số CCCD hay họ tên cán bộ mà không có muối rồi ghi lên chuỗi, thì thực chất vẫn công bố dữ liệu cá nhân [22] |
+| G3. Bản gốc được lưu giữ; quy tắc tuần tự hóa cố định | Mất bản gốc thì `docHash` vô dụng; đổi định dạng JSON thì băm lại không khớp, gây báo động giả |
+| G4. Dữ liệu đưa vào là đúng sự thật (bài toán oracle) | Mỏ khai thiếu từ đầu thì chuỗi lưu trung thực con số sai; cần đối chiếu độc lập bằng cân điện tử, hóa đơn, thuế (Phần C3, D) |
 
 Table: Bảng A.2. Giả định an toàn của hàm băm
 
@@ -63,10 +63,10 @@ Băm hai lần có cùng mục đích với tiền tố 0x00/0x01 trong Bài th�
 
 | Giả định | Hậu quả trong Đề 7 nếu bị phá vỡ |
 |-----------------------------------|-----------------------------------------------------------------|
-| **G5.** Hàm băm kháng va chạm (kế thừa G1) | Hai tập bản ghi tuần cho cùng một gốc: mỏ neo một gốc rồi xuất trình tập bản ghi khác khi kiểm toán |
-| **G6.** Bộ kiểm tra phân biệt lá và nút trong | Một nút trong được đưa vào làm "lá" với bằng chứng ngắn hơn và vẫn qua kiểm tra, tức "chứng minh" được một ca không có thật |
-| **G7.** Gốc được neo kịp thời; tổng tuần khớp với các lá | Gốc không cam kết tổng sản lượng. Vì neo sau khi tuần kết thúc, phương án này không chặn được vượt hạn mức tức thời |
-| **G8.** Dữ liệu lá được lưu giữ | Không tạo được bằng chứng, gốc trên chuỗi không còn kiểm chứng được |
+| G5. Hàm băm kháng va chạm (kế thừa G1) | Hai tập bản ghi tuần cho cùng một gốc: mỏ neo một gốc rồi xuất trình tập bản ghi khác khi kiểm toán |
+| G6. Bộ kiểm tra phân biệt lá và nút trong | Một nút trong được đưa vào làm "lá" với bằng chứng ngắn hơn và vẫn qua kiểm tra, tức "chứng minh" được một ca không có thật |
+| G7. Gốc được neo kịp thời; tổng tuần khớp với các lá | Gốc không cam kết tổng sản lượng. Vì neo sau khi tuần kết thúc, phương án này không chặn được vượt hạn mức tức thời |
+| G8. Dữ liệu lá được lưu giữ | Không tạo được bằng chứng, gốc trên chuỗi không còn kiểm chứng được |
 
 Table: Bảng A.3. Giả định an toàn của cây Merkle
 
@@ -85,10 +85,10 @@ Cây được dựng bằng TypeScript, gốc được neo lên `WeeklyMerkleAnc
 
 **Cơ chế.** Ethereum dùng ECDSA trên đường cong secp256k1 [9], [10]:
 
-- **Cặp khóa**: khóa riêng là số ngẫu nhiên $d$; khóa công khai $Q=d\cdot G$.
-- **Ký**: với $z=\text{Keccak}(\text{giao dịch})$ và số dùng một lần $k$, người ký tạo $(r,s,v)$.
-- **Xác minh**: kiểm tra một đẳng thức trên đường cong. Không có bước giải mã, vì chữ ký số không phải là mã hóa [1].
-- **Địa chỉ**: 20 byte cuối của $\text{Keccak}(Q)$ [4].
+- Cặp khóa: khóa riêng là số ngẫu nhiên $d$; khóa công khai $Q=d\cdot G$.
+- Ký: với $z=\text{Keccak}(\text{giao dịch})$ và số dùng một lần $k$, người ký tạo $(r,s,v)$.
+- Xác minh: kiểm tra một đẳng thức trên đường cong. Không có bước giải mã, vì chữ ký số không phải là mã hóa [1].
+- Địa chỉ: 20 byte cuối của $\text{Keccak}(Q)$ [4].
 
 Nút mạng khôi phục $Q$ từ chữ ký, suy ra địa chỉ và đưa vào hợp đồng dưới dạng `msg.sender`.
 
@@ -96,11 +96,11 @@ Nút mạng khôi phục $Q$ từ chữ ký, suy ra địa chỉ và đưa vào 
 
 | Giả định | Hậu quả trong Đề 7 nếu bị phá vỡ |
 |-----------------------------------|-----------------------------------------------------------------|
-| **G9.** Bài toán logarit rời rạc trên đường cong elliptic (ECDLP) là khó | Ai cũng suy được khóa riêng và giả danh cán bộ hoặc mỏ. Máy tính lượng tử chạy thuật toán Shor phá được giả định này; hướng dài hạn là chữ ký hậu lượng tử ML-DSA [13] |
-| **G10.** Số $k$ không lặp lại, không đoán được | Hai chữ ký dùng chung $k$ làm lộ $d$. Tiền lệ: khóa ký PS3 (2010) [14] và các ví Bitcoin trên Android (2013) [41]. Thư viện ethers v6 dùng $k$ tất định theo RFC 6979 [11] |
-| **G11.** Khóa riêng giữ bí mật, thiết bị ký không bị chiếm | **Lộ khóa mỏ**: kẻ gian ghi sản lượng giả, có thể ghi đầy hạn mức để mỏ thật bị chặn; xử lý bằng đề xuất đổi khóa `proposeOperatorChange` (2/3). **Lộ 1 khóa cán bộ**: chỉ tạo được đề xuất, không đủ 2/3 để đổi hạn mức hay chiếm quyền ghi của mỏ. **Lộ 2 khóa cán bộ**: giả định đa chữ ký bị phá, hạn mức và khóa mỏ đổi được tùy ý |
-| **G12.** Chữ ký gắn với nonce và `chainId` (EIP-155/1559) [12] | Không có chống phát lại thì giao dịch phê duyệt bị gửi lặp hoặc gửi sang chuỗi khác; hợp đồng còn chặn thêm bằng `hasApproved` và `ShiftAlreadyRecorded` |
-| **G13.** Người ký hiểu mình ký gì | Ký mù qua giao diện bị tráo, như vụ Bybit 2025 [15], dẫn tới phê duyệt nhầm đề xuất nâng hạn mức |
+| G9. Bài toán logarit rời rạc trên đường cong elliptic (ECDLP) là khó | Ai cũng suy được khóa riêng và giả danh cán bộ hoặc mỏ. Máy tính lượng tử chạy thuật toán Shor phá được giả định này; hướng dài hạn là chữ ký hậu lượng tử ML-DSA [13] |
+| G10. Số $k$ không lặp lại, không đoán được | Hai chữ ký dùng chung $k$ làm lộ $d$. Tiền lệ: khóa ký PS3 (2010) [14] và các ví Bitcoin trên Android (2013) [41]. Thư viện ethers v6 dùng $k$ tất định theo RFC 6979 [11] |
+| G11. Khóa riêng giữ bí mật, thiết bị ký không bị chiếm | Lộ khóa mỏ: kẻ gian ghi sản lượng giả, có thể ghi đầy hạn mức để mỏ thật bị chặn; xử lý bằng đề xuất đổi khóa `proposeOperatorChange` (2/3). Lộ 1 khóa cán bộ: chỉ tạo được đề xuất, không đủ 2/3 để đổi hạn mức hay chiếm quyền ghi của mỏ. Lộ 2 khóa cán bộ: giả định đa chữ ký bị phá, hạn mức và khóa mỏ đổi được tùy ý |
+| G12. Chữ ký gắn với nonce và `chainId` (EIP-155/1559) [12] | Không có chống phát lại thì giao dịch phê duyệt bị gửi lặp hoặc gửi sang chuỗi khác; hợp đồng còn chặn thêm bằng `hasApproved` và `ShiftAlreadyRecorded` |
+| G13. Người ký hiểu mình ký gì | Ký mù qua giao diện bị tráo, như vụ Bybit 2025 [15], dẫn tới phê duyệt nhầm đề xuất nâng hạn mức |
 
 Table: Bảng A.4. Giả định an toàn của ECDSA và địa chỉ
 
@@ -148,10 +148,10 @@ Cấu hình đề xuất gồm $n=4$ validator: cơ quan quản lý khoáng sả
 
 | Giả định | Hậu quả trong Đề 7 nếu bị phá vỡ |
 |-----------------------------------|-----------------------------------------------------------------|
-| **G14.** Tối đa $f=1$ validator gian lận | Với $n=4$, hai quorum 3 nút bất kỳ giao nhau đúng 2 nút [17]. Vì vậy hai validator thông đồng đã phá được cả tính sống lẫn tính an toàn: chặn mọi khối mới hoặc kiểm duyệt (ví dụ không cho ghi đề xuất hạ hạn mức), và nếu điều khiển được việc chuyển thông điệp tới hai nhóm nút trung thực, ký cho hai khối mâu thuẫn ở cùng độ cao để hai nhóm thấy hai lịch sử sản lượng khác nhau. Ba validator thông đồng tự tạo quorum, ghi được lịch sử tùy ý. Nếu một validator là đại diện các mỏ thì chỉ cần thêm một cơ quan thông đồng là đủ hai nút |
-| **G15.** Validator thực sự độc lập (khác tổ chức, hạ tầng, người giữ khóa) | Nếu ba nút do một đơn vị quản trị, hệ thống thực chất quay về mô hình một bên được tin, và blockchain mất lợi thế so với CSDL |
-| **G16.** Mạng đồng bộ một phần (điều kiện của tính sống) | Hai nút mất kết nối thì mạng dừng, mỏ không ghi được ca. Nguyên mẫu chỉ cho ghi trễ 1 ngày, nên mạng dừng quá 1 ngày sẽ làm mất ca. Cần quy trình ghi bù (Phần D) |
-| **G17.** Khóa validator an toàn; kết nạp validator được quản trị đúng | Lợi dụng biểu quyết hơn 50% để đưa nút của mình vào sẽ dẫn về tình huống G14 |
+| G14. Tối đa $f=1$ validator gian lận | Với $n=4$, hai quorum 3 nút bất kỳ giao nhau đúng 2 nút [17]. Vì vậy hai validator thông đồng đã phá được cả tính sống lẫn tính an toàn: chặn mọi khối mới hoặc kiểm duyệt (ví dụ không cho ghi đề xuất hạ hạn mức), và nếu điều khiển được việc chuyển thông điệp tới hai nhóm nút trung thực, ký cho hai khối mâu thuẫn ở cùng độ cao để hai nhóm thấy hai lịch sử sản lượng khác nhau. Ba validator thông đồng tự tạo quorum, ghi được lịch sử tùy ý. Nếu một validator là đại diện các mỏ thì chỉ cần thêm một cơ quan thông đồng là đủ hai nút |
+| G15. Validator thực sự độc lập (khác tổ chức, hạ tầng, người giữ khóa) | Nếu ba nút do một đơn vị quản trị, hệ thống thực chất quay về mô hình một bên được tin, và blockchain mất lợi thế so với CSDL |
+| G16. Mạng đồng bộ một phần (điều kiện của tính sống) | Hai nút mất kết nối thì mạng dừng, mỏ không ghi được ca. Nguyên mẫu chỉ cho ghi trễ 1 ngày, nên mạng dừng quá 1 ngày sẽ làm mất ca. Cần quy trình ghi bù (Phần D) |
+| G17. Khóa validator an toàn; kết nạp validator được quản trị đúng | Lợi dụng biểu quyết hơn 50% để đưa nút của mình vào sẽ dẫn về tình huống G14 |
 
 Table: Bảng A.6. Giả định an toàn của đồng thuận QBFT
 
