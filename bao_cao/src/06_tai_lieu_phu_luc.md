@@ -126,7 +126,7 @@ Các tài khoản của `npx hardhat node` là khóa công khai đã biết, ch�
 
 **Căn cứ.** Đề cương và bài giảng học phần cho phép dùng AI nhưng bắt buộc khai báo công cụ, mục đích, phạm vi và phiên bản [1]. Theo Thông tư 49/2026/TT-BGDĐT, AI chỉ là công cụ hỗ trợ, không thay thế trách nhiệm học thuật của người học (Điều 4 khoản 2); người học phải công bố việc dùng AI và chịu trách nhiệm về sản phẩm của mình (Điều 10 khoản 3 điểm b); công bố không đầy đủ là vi phạm liêm chính học thuật (Điều 10 khoản 2 điểm đ) [48]. Công cụ được trích theo APA [49]; AI không đứng tên tác giả.
 
-**Công cụ.** Duy nhất **Claude Opus** của Anthropic, mã mô hình `claude-opus-5-5` [50], dùng qua trợ lý lập trình dòng lệnh có quyền đọc, ghi tệp, chạy lệnh và tìm kiếm web trong thư mục bài làm, từ 02/12 đến 13/12/2026. Prompt và nhật ký phiên được lưu trên máy học viên, xuất trình khi giảng viên yêu cầu. Mức độ: **Tạo chính** – AI viết bản đầu, học viên rà soát, sửa; **Hỗ trợ** – học viên quyết định, AI tính toán, tra cứu, kiểm tra, trình bày.
+**Công cụ.** Duy nhất Claude Opus của Anthropic, mã mô hình `claude-opus-5-5` [50], dùng qua trợ lý lập trình dòng lệnh có quyền đọc, ghi tệp, chạy lệnh và tìm kiếm web trong thư mục bài làm, từ 02/12 đến 13/12/2026. Prompt và nhật ký phiên được lưu trên máy học viên, xuất trình khi giảng viên yêu cầu. Mức độ: **Tạo chính** – AI viết bản đầu, học viên rà soát, sửa; **Hỗ trợ** – học viên quyết định, AI tính toán, tra cứu, kiểm tra, trình bày.
 
 | TT | Nội dung AI thực hiện | Phần của bài | Mức độ | Học viên kiểm chứng, chỉnh sửa |
 |-----:|-----------------------------------|----------|---------|--------------------------------|

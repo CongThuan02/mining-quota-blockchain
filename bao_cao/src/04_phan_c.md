@@ -73,7 +73,7 @@ function recordShift(uint32 day, uint8 shift, uint64 amount, bytes32 docHash) ex
 }
 ```
 
-Hàm được viết theo thứ tự **kiểm tra → cập nhật trạng thái → phát sự kiện**, và không gọi ra hợp đồng ngoài, nên không có bề mặt tấn công tái nhập. Ba quyết định thiết kế cần giải thích:
+Hàm được viết theo thứ tự kiểm tra → cập nhật trạng thái → phát sự kiện, và không gọi ra hợp đồng ngoài, nên không có bề mặt tấn công tái nhập. Ba quyết định thiết kế cần giải thích:
 
 - **Ngày tính theo giờ Việt Nam**: `day = (timestamp + 7h)/86400`. Thư viện `DayCalendar` đổi ngày ra năm dương lịch bằng thuật toán *civil_from_days*, có kiểm thử ở các mốc năm nhuận và năm 2100.
 - **Năm lấy theo ngày của ca**, không theo thời điểm gửi giao dịch. Nhờ vậy ca 3 ngày 31/12 kết thúc sau nửa đêm vẫn được tính cho năm cũ.
@@ -89,22 +89,22 @@ Hàm được viết theo thứ tự **kiểm tra → cập nhật trạng thái
 4. Đề xuất hết hạn sau 3 ngày.
 5. Không cho hạ hạn mức xuống dưới lũy kế đã ghi. Hạn mức mới được so với lũy kế để tính lại cảnh báo: hạ hạn mức làm lũy kế chạm 90% thì phát `QuotaWarning` ngay trong giao dịch phê duyệt; nâng hạn mức làm lũy kế xuống dưới 90% thì cờ cảnh báo được mở lại.
 
-Cùng cơ chế 2/3 được dùng cho hai thao tác nhạy cảm khác. **Đổi địa chỉ vận hành của mỏ** (`proposeOperatorChange`) cần 2/3, vì nếu một cán bộ tự đổi được thì cán bộ bị lộ khóa có thể chiếm quyền ghi sản lượng của mỏ; lúc thực thi, hợp đồng kiểm tra lại địa chỉ mới chưa bị dùng cho mỏ hay cán bộ khác (`AddressInUse`). **Thay cán bộ** khi lộ khóa (`proposeOfficerReplacement`) làm `officerEpoch` tăng lên, và mọi đề xuất đang mở trở thành vô hiệu (Hình C.2). Chỉ riêng việc đăng ký mỏ và cấp hạn mức ban đầu do một cán bộ thực hiện, vì nó sao chép giấy phép đã ban hành ngoài chuỗi (`licenseHash`); kiểm toán đối chiếu sự kiện `MineRegistered` với danh sách giấy phép.
+Cùng cơ chế 2/3 được dùng cho hai thao tác nhạy cảm khác. Đổi địa chỉ vận hành của mỏ (`proposeOperatorChange`) cần 2/3, vì nếu một cán bộ tự đổi được thì cán bộ bị lộ khóa có thể chiếm quyền ghi sản lượng của mỏ; lúc thực thi, hợp đồng kiểm tra lại địa chỉ mới chưa bị dùng cho mỏ hay cán bộ khác (`AddressInUse`). Thay cán bộ khi lộ khóa (`proposeOfficerReplacement`) làm `officerEpoch` tăng lên, và mọi đề xuất đang mở trở thành vô hiệu (Hình C.2). Chỉ riêng việc đăng ký mỏ và cấp hạn mức ban đầu do một cán bộ thực hiện, vì nó sao chép giấy phép đã ban hành ngoài chuỗi (`licenseHash`); kiểm toán đối chiếu sự kiện `MineRegistered` với danh sách giấy phép.
 
 ![Hình C.2. Máy trạng thái của một đề xuất đa chữ ký](hinh/c1_de_xuat.png){width=100%}
 
 | Yêu cầu riêng | Cài đặt | Kiểm thử chứng minh |
 |----------------------------|----------------------------------------------------|--------------------|
-| 1. Hạn mức năm; ghi theo ca; **từ chối** khi vượt | `recordShift`, `QuotaExceeded`; ca 1..3, mỗi ca một lần | #6, #8 |
-| 2. Điều chỉnh hạn mức cần **2/3** cán bộ | `proposeQuotaChange` + `approve`, `THRESHOLD = 2`, `hasApproved` | #12–#15, #17 |
-| 3. Cảnh báo khi lũy kế ≥ **90%** | Sự kiện `QuotaWarning`, phát một lần mỗi mỏ mỗi năm; tính lại khi đổi hạn mức | #9, #15, #16 |
+| 1. Hạn mức năm; ghi theo ca; từ chối khi vượt | `recordShift`, `QuotaExceeded`; ca 1..3, mỗi ca một lần | #6, #8 |
+| 2. Điều chỉnh hạn mức cần 2/3 cán bộ | `proposeQuotaChange` + `approve`, `THRESHOLD = 2`, `hasApproved` | #12–#15, #17 |
+| 3. Cảnh báo khi lũy kế ≥ 90% | Sự kiện `QuotaWarning`, phát một lần mỗi mỏ mỗi năm; tính lại khi đổi hạn mức | #9, #15, #16 |
 | 4. Sang năm mới lũy kế về 0 | `YearStat` theo `(mỏ, năm)`, `yearOfDay` | #10, #11 |
 
 Table: Bảng C.2. Ánh xạ yêu cầu riêng của Đề 7
 
 ### C1.2. Kiểm thử
 
-Bộ kiểm thử `test/MiningQuota.ts` gồm **22 kiểm thử viết mới** (Mocha + ethers v6 [31], [32]), trong đó **15 kiểm thử có kịch bản lỗi**. Đề yêu cầu tối thiểu 10 kiểm thử và 4 kịch bản lỗi. Các kịch bản lỗi bao gồm sai quyền, sai trạng thái, trùng dữ liệu, vượt giới hạn, đầu vào sai, hết hạn, đề xuất vô hiệu và địa chỉ đã được dùng. Mỗi kiểm thử tự triển khai hợp đồng mới. Các kiểm thử về năm mới và hết hạn dùng `networkHelpers.time` để tua thời gian của mạng mô phỏng.
+Bộ kiểm thử `test/MiningQuota.ts` gồm 22 kiểm thử viết mới (Mocha + ethers v6 [31], [32]), trong đó 15 kiểm thử có kịch bản lỗi. Đề yêu cầu tối thiểu 10 kiểm thử và 4 kịch bản lỗi. Các kịch bản lỗi bao gồm sai quyền, sai trạng thái, trùng dữ liệu, vượt giới hạn, đầu vào sai, hết hạn, đề xuất vô hiệu và địa chỉ đã được dùng. Mỗi kiểm thử tự triển khai hợp đồng mới. Các kiểm thử về năm mới và hết hạn dùng `networkHelpers.time` để tua thời gian của mạng mô phỏng.
 
 | # | Kịch bản | Loại | Lỗi được kiểm tra |
 |----:|----------------------------------------------------|----------------|----------------------------|
@@ -133,7 +133,7 @@ Bộ kiểm thử `test/MiningQuota.ts` gồm **22 kiểm thử viết mới** (
 
 Table: Bảng C.3. Danh sách kiểm thử
 
-Kết quả: `npx hardhat test` cho **22 passing** (chi tiết ở `ket_qua_chay.txt`).
+Kết quả: `npx hardhat test` cho 22 passing (chi tiết ở `ket_qua_chay.txt`).
 
 ## C2. Tích hợp công cụ (CLO4)
 
@@ -153,9 +153,9 @@ MiningQuotaModule#MiningQuota - 0x5FbDB2315678afecb367f032d93F642f64180aa3
 1. Tự đọc địa chỉ hợp đồng từ `ignition/deployments/chain-31337/`.
 2. **Đọc lịch sử** bằng `queryFilter("*")` trong 5.000 khối gần nhất.
 3. **Lắng nghe sự kiện mới** bằng một bộ lắng nghe `"*"` kèm hàng đợi để in đúng thứ tự.
-4. Áp dụng **quy tắc cảnh báo**: khi gặp `QuotaWarning` thì in `⚠ CẢNH BÁO 90%`. Ngoài ra script in phần trăm hạn mức sau mỗi ca (theo hạn mức tại thời điểm đó), cùng các đề xuất và phê duyệt 2/3.
+4. Áp dụng quy tắc cảnh báo: khi gặp `QuotaWarning` thì in `⚠ CẢNH BÁO 90%`. Ngoài ra script in phần trăm hạn mức sau mỗi ca (theo hạn mức tại thời điểm đó), cùng các đề xuất và phê duyệt 2/3.
 
-Script `scripts/simulate.ts` tạo dữ liệu giả: ghi 5 ca, thử ghi một ca vượt hạn mức, rồi để hai cán bộ nâng hạn mức. Dưới đây là **trích đoạn nguyên văn** đầu ra của monitor khi đang lắng nghe (bỏ các khối #3, #4 và #7 cho gọn; đầy đủ ở mục 5 của `ket_qua_chay.txt`):
+Script `scripts/simulate.ts` tạo dữ liệu giả: ghi 5 ca, thử ghi một ca vượt hạn mức, rồi để hai cán bộ nâng hạn mức. Dưới đây là trích đoạn nguyên văn đầu ra của monitor khi đang lắng nghe (bỏ các khối #3, #4 và #7 cho gọn; đầy đủ ở mục 5 của `ket_qua_chay.txt`):
 
 ```text
 [mới] #5 MO-THAN-01 ngày 2026-12-12 ca 3: +25000 tấn, lũy kế 2026 = 85000 tấn (85.0% hạn mức)
@@ -181,7 +181,7 @@ Giữa khối 7 và khối 8, ca 3 hôm nay (5.000 tấn) bị từ chối với
 - đề xuất rồi phê duyệt 2/3 bằng hai tài khoản cán bộ;
 - tra cứu hạn mức và lũy kế.
 
-Mọi chữ ký do MetaMask tạo sau khi người dùng xác nhận, nên trang và mã nguồn **không chứa khóa riêng**. Khi hợp đồng từ chối, trang giải mã lỗi tùy biến, ví dụ `QuotaExceeded`, `ShiftAlreadyRecorded`, `AlreadyApproved`. Hình C.3 là ảnh chụp sau khi chạy thử cả 4 chức năng.
+Mọi chữ ký do MetaMask tạo sau khi người dùng xác nhận, nên trang và mã nguồn không chứa khóa riêng. Khi hợp đồng từ chối, trang giải mã lỗi tùy biến, ví dụ `QuotaExceeded`, `ShiftAlreadyRecorded`, `AlreadyApproved`. Hình C.3 là ảnh chụp sau khi chạy thử cả 4 chức năng.
 
 ![Hình C.3. Giao diện DApp: ký thông điệp, ghi ca (lỗi ShiftAlreadyRecorded), đa chữ ký 2/3 đã thực thi, tra cứu](hinh/c3_giao_dien.png){width=80%}
 
@@ -191,7 +191,7 @@ Mọi chữ ký do MetaMask tạo sau khi người dùng xác nhận, nên trang
 
 ### C3.1. Đo gas các hàm chính
 
-Số liệu đo bằng `npx hardhat test --gas-stats` và `scripts/gas-compare.ts` trên mạng mô phỏng (EVM Cancun, solc 0.8.28, **không bật optimizer**). Bật optimizer của solc thường giảm kích thước bytecode và gas triển khai, và giảm một phần gas thực thi; báo cáo chưa đo cấu hình này, nên các con số dưới đây là cận trên cho cùng mã nguồn.
+Số liệu đo bằng `npx hardhat test --gas-stats` và `scripts/gas-compare.ts` trên mạng mô phỏng (EVM Cancun, solc 0.8.28, không bật optimizer). Bật optimizer của solc thường giảm kích thước bytecode và gas triển khai, và giảm một phần gas thực thi; báo cáo chưa đo cấu hình này, nên các con số dưới đây là cận trên cho cùng mã nguồn.
 
 | Hàm | Gas | Ghi chú |
 |--------------------------------------|--------------:|------------------------------------------------|
@@ -208,23 +208,23 @@ Table: Bảng C.4. Gas các hàm chính
 
 ### C3.2. So sánh ba phương án ghi sản lượng
 
-Kịch bản mô phỏng: 2 tuần liên tiếp trong cùng một năm, 3 ca/ngày, 120 tấn/ca. Tuần đầu năm đắt hơn các tuần sau vì phải ghi mới các ô lũy kế (từ 0 lên khác 0); chi phí này chỉ phát sinh một lần mỗi năm, nên **chi phí năm = tuần đầu năm + 51 × tuần thường**. Quy đổi theo giả định **giá gas 1 gwei, 1 ETH = 90.000.000 VND, quy mô 50 mỏ**. Đây là giả định để so sánh tương đối và đổi được bằng biến môi trường; trên chuỗi công khai, giá gas biến động theo cơ chế EIP-1559 [34]. Trên chuỗi liên kết có thể cấu hình phí bằng 0; khi đó chi phí thật là hạ tầng nút (Phần D4).
+Kịch bản mô phỏng: 2 tuần liên tiếp trong cùng một năm, 3 ca/ngày, 120 tấn/ca. Tuần đầu năm đắt hơn các tuần sau vì phải ghi mới các ô lũy kế (từ 0 lên khác 0); chi phí này chỉ phát sinh một lần mỗi năm, nên chi phí năm = tuần đầu năm + 51 × tuần thường. Quy đổi theo giả định giá gas 1 gwei, 1 ETH = 90.000.000 VND, quy mô 50 mỏ. Đây là giả định để so sánh tương đối và đổi được bằng biến môi trường; trên chuỗi công khai, giá gas biến động theo cơ chế EIP-1559 [34]. Trên chuỗi liên kết có thể cấu hình phí bằng 0; khi đó chi phí thật là hạ tầng nút (Phần D4).
 
 | Phương án (số giao dịch/tuần/mỏ) | Gas tuần đầu năm | Gas tuần thường | Chi phí/năm, 50 mỏ (VND) | Chặn vượt hạn mức tức thời |
 |-----------------------|----------------:|----------------:|-----------------:|----------------------|
-| A. Ghi theo ca, 3 ca/ngày (21) – **nguyên mẫu** | 1.404.234 | 1.387.122 | 324.663.552 | **Có**: từ chối ngay ca làm vượt |
+| A. Ghi theo ca, 3 ca/ngày (21) – nguyên mẫu | 1.404.234 | 1.387.122 | 324.663.552 | Có: từ chối ngay ca làm vượt |
 | B. Ghi theo ngày (7) | 479.562 | 462.450 | 108.290.304 | Chậm tới 1 ngày |
-| C. Gốc Merkle theo tuần (1) | 102.748 | 85.648 | 20.118.582 | **Không**: chỉ phát hiện sau, tới 7 ngày |
+| C. Gốc Merkle theo tuần (1) | 102.748 | 85.648 | 20.118.582 | Không: chỉ phát hiện sau, tới 7 ngày |
 
 Table: Bảng C.5. So sánh chi phí ba phương án (đầu ra `gas-compare.ts`)
 
 **Phân tích.**
 
-- Tính theo năm, A tốn gấp **3,0 lần** B và **16,1 lần** C.
+- Tính theo năm, A tốn gấp 3,0 lần B và 16,1 lần C.
 - B dùng cùng hàm `recordShift`, gọi một lần mỗi ngày với tổng sản lượng của 3 ca (script ghi vào ô "ca 1" của ngày), nên không cần hợp đồng riêng. Mỏ vẫn có thể khai thác vượt trong ngày, và chỉ bị chặn khi ghi tổng cuối ngày.
-- C rẻ nhất nhưng vi phạm yêu cầu riêng 1 của đề. Kiểm thử #22 cho thấy hợp đồng chỉ phát `QuotaBreachDetected` sau khi sản lượng đã vượt. Tổng tuần trong C là số **mỏ tự khai** khi neo; hợp đồng không chứng minh được tổng này khớp với tổng các lá Merkle (G7). Muốn ràng buộc, kiểm toán phải lấy toàn bộ lá ngoài chuỗi để cộng lại.
+- C rẻ nhất nhưng vi phạm yêu cầu riêng 1 của đề. Kiểm thử #22 cho thấy hợp đồng chỉ phát `QuotaBreachDetected` sau khi sản lượng đã vượt. Tổng tuần trong C là số mỏ tự khai khi neo; hợp đồng không chứng minh được tổng này khớp với tổng các lá Merkle (G7). Muốn ràng buộc, kiểm toán phải lấy toàn bộ lá ngoài chuỗi để cộng lại.
 
-Nếu **ghi trực tiếp lên chuỗi**, thì với yêu cầu "từ chối khi vượt hạn mức", **A là phương án duy nhất đáp ứng đúng**. Chênh lệch chi phí chỉ đáng kể nếu chạy trên chuỗi có phí thị trường; trên chuỗi liên kết phí bằng 0, khoản chênh này gần như biến mất. Lưu ý phương án P3 ở Phần B khác phương án C ở đây: trong P3, quy tắc hạn mức do phần mềm CSDL thực thi ngay khi ghi, còn gốc Merkle tuần chỉ dùng làm bằng chứng chống sửa.
+Nếu ghi trực tiếp lên chuỗi, thì với yêu cầu "từ chối khi vượt hạn mức", A là phương án duy nhất đáp ứng đúng. Chênh lệch chi phí chỉ đáng kể nếu chạy trên chuỗi có phí thị trường; trên chuỗi liên kết phí bằng 0, khoản chênh này gần như biến mất. Lưu ý phương án P3 ở Phần B khác phương án C ở đây: trong P3, quy tắc hạn mức do phần mềm CSDL thực thi ngay khi ghi, còn gốc Merkle tuần chỉ dùng làm bằng chứng chống sửa.
 
 Giá 1 gwei là giả định chung cho cả chuỗi công khai lớp 1 và lớp 2. Trên rollup (P4), giá thực thi thường thấp hơn lớp 1, nhưng có thêm phí gửi dữ liệu về lớp 1; từ EIP-4844 [40], phí này tính theo thị trường blob riêng. Báo cáo không đo chi phí trên một rollup cụ thể, nên điểm chi phí của P4 trong ma trận là ước lượng định tính.
 
@@ -236,19 +236,19 @@ Có thể tối ưu thêm cho A theo cách sau: chống ghi trùng bằng một 
 |-------------|------------------------------|-----------------------------------|----------------------|
 | **Giao thức / đồng thuận** | Từ 2/4 validator thông đồng: dừng mạng, kiểm duyệt, hoặc ký hai khối mâu thuẫn (mất tính an toàn); từ 3/4: tự viết lại lịch sử; mạng dừng quá 1 ngày làm mất ca (G14, G16) | 4 validator ở 4 tổ chức độc lập; giám sát số validator trực tuyến và cảnh báo khi hai nút cùng ký hai khối ở một độ cao; mỗi tổ chức lưu bản sao để đối chiếu | Phân tích Phần A.4; ghi bù là việc cần bổ sung |
 | **Hợp đồng** | Sai phân quyền | Modifier `onlyOfficer`, kiểm tra `mineOf`; tách vai trò | Kiểm thử #2, #4, #13 |
-|  | Một cán bộ tự nâng hạn mức | Đa chữ ký 2/3, mỗi người một phiếu, hết hạn 3 ngày | **Kiểm thử #17**, #13, #14 |
+|  | Một cán bộ tự nâng hạn mức | Đa chữ ký 2/3, mỗi người một phiếu, hết hạn 3 ngày | Kiểm thử #17, #13, #14 |
 |  | Khai lặp, khai lùi ngày | `ShiftAlreadyRecorded`, `MAX_LATE_DAYS` | Kiểm thử #6, #7 |
 |  | Tràn số; tái nhập | Solidity 0.8 tự kiểm tra tràn số; hợp đồng không gọi ra ngoài và không giữ ETH | Thiết kế; không cần `nonReentrant` |
 |  | Từ chối dịch vụ do vòng lặp không giới hạn | Không có vòng lặp theo dữ liệu người dùng (chỉ lặp 3 cán bộ) | Thiết kế |
 |  | Lệch `block.timestamp` | Validator chỉ lệch được vài giây; chỉ ảnh hưởng ca sát nửa đêm, nằm trong cửa sổ 1 ngày | Thiết kế |
-|  | Quyền nâng cấp bị lạm dụng | Hợp đồng **không nâng cấp được**, không có khóa quản trị toàn quyền | Thiết kế; nâng cấp = triển khai mới theo quyết định liên minh |
-| **Dữ liệu đầu vào / oracle** | Mỏ khai thiếu sản lượng; biên bản giả (G4) | Cân điện tử ký số tại nguồn; kiểm toán chọn mẫu và đối chiếu `verifyShiftDocument`; đối chiếu với thuế tài nguyên và vận chuyển | Kiểm thử #3 (đối chiếu băm); **chưa** chặn được khai thiếu |
+|  | Quyền nâng cấp bị lạm dụng | Hợp đồng không nâng cấp được, không có khóa quản trị toàn quyền | Thiết kế; nâng cấp = triển khai mới theo quyết định liên minh |
+| **Dữ liệu đầu vào / oracle** | Mỏ khai thiếu sản lượng; biên bản giả (G4) | Cân điện tử ký số tại nguồn; kiểm toán chọn mẫu và đối chiếu `verifyShiftDocument`; đối chiếu với thuế tài nguyên và vận chuyển | Kiểm thử #3 (đối chiếu băm); chưa chặn được khai thiếu |
 |  | Ghi nhầm số liệu, không sửa được | Đề xuất bổ sung hàm điều chỉnh có 2/3 phê duyệt, ghi thành bản ghi mới (giữ lịch sử) | Giới hạn của nguyên mẫu |
-| **Khóa và người vận hành** | Lộ khóa mỏ | Đổi khóa bằng đề xuất `proposeOperatorChange` (2/3); kiểm tra lại địa chỉ mới khi thực thi | **Kiểm thử #19**, #20 |
-|  | Lộ khóa một cán bộ | Không đủ 2/3 để đổi hạn mức hay chiếm quyền ghi của mỏ; thay cán bộ bằng 2/3; vô hiệu đề xuất cũ | **Kiểm thử #17, #18, #19** |
+| **Khóa và người vận hành** | Lộ khóa mỏ | Đổi khóa bằng đề xuất `proposeOperatorChange` (2/3); kiểm tra lại địa chỉ mới khi thực thi | Kiểm thử #19, #20 |
+|  | Lộ khóa một cán bộ | Không đủ 2/3 để đổi hạn mức hay chiếm quyền ghi của mỏ; thay cán bộ bằng 2/3; vô hiệu đề xuất cũ | Kiểm thử #17, #18, #19 |
 |  | Ký mù / giao diện bị tráo (vụ Bybit [15]) | Ví phần cứng hiển thị rõ `proposalId`, mã mỏ, hạn mức mới; đối chiếu với văn bản trước khi ký | Quy trình (Phần D3) |
 |  | Lộ khóa trong mã nguồn/CI | Không có khóa hay API key trong mã; tài khoản cục bộ chỉ dùng trên 31337 | Kiểm tra `README`, CI |
 
 Table: Bảng C.6. Rủi ro theo lớp, biện pháp và bằng chứng
 
-Bốn kiểm thử #17–#20 là **bằng chứng ở lớp hợp đồng** theo yêu cầu C3: chúng mô phỏng trực tiếp tình huống lộ khóa và tranh chấp thứ tự phê duyệt, và xác nhận biện pháp phòng tránh có hiệu lực. Rủi ro còn lại lớn nhất là **dữ liệu đầu vào**. Hợp đồng chỉ bảo đảm số liệu không bị sửa sau khi ghi, không bảo đảm số liệu đúng. Điều này phù hợp với nhận định của bài giảng rằng nhiều sự cố thực tế nằm ngoài hợp đồng [1], [30].
+Bốn kiểm thử #17–#20 là bằng chứng ở lớp hợp đồng theo yêu cầu C3: chúng mô phỏng trực tiếp tình huống lộ khóa và tranh chấp thứ tự phê duyệt, và xác nhận biện pháp phòng tránh có hiệu lực. Rủi ro còn lại lớn nhất là dữ liệu đầu vào. Hợp đồng chỉ bảo đảm số liệu không bị sửa sau khi ghi, không bảo đảm số liệu đúng. Điều này phù hợp với nhận định của bài giảng rằng nhiều sự cố thực tế nằm ngoài hợp đồng [1], [30].
