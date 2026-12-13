@@ -1,5 +1,5 @@
 KẾT QUẢ CHẠY – Đề 7 MiningQuota (Hoàng Công Thuận – 2528105014)
-Thời điểm chạy: 2026-12-09 13:42 +0700; Node v25.8.0; Hardhat 3.23.0; macOS arm64
+Thời điểm chạy: 2026-12-13 11:12 +0700; Node v25.9.0; Hardhat 3.23.0; macOS arm64
 Toàn bộ dữ liệu là dữ liệu giả; mạng mô phỏng và nút cục bộ Hardhat (chainId 31337).
 
 ================================================================================
@@ -14,7 +14,7 @@ Running Mocha tests
 
 
   MiningQuota – triển khai và phân quyền
-    ✔ lưu đủ 3 cán bộ; từ chối danh sách có địa chỉ 0 hoặc trùng
+    ✔ lưu đủ 3 cán bộ; từ chối danh sách có địa chỉ 0 hoặc trùng (53ms)
     ✔ chỉ cán bộ được đăng ký mỏ; chặn mỏ trùng, mã 0 và địa chỉ vận hành đã dùng
 
   MiningQuota – ghi sản lượng theo ca
@@ -37,21 +37,23 @@ Running Mocha tests
     ✔ sai quyền / sai trạng thái: phê duyệt hai lần, người ngoài, đề xuất đã thực thi, đề xuất không tồn tại
     ✔ đề xuất quá 3 ngày chưa đủ phê duyệt thì hết hạn
     ✔ không hạ hạn mức dưới sản lượng đã ghi; nâng hạn mức sau cảnh báo thì ghi tiếp được và cảnh báo lại ở ngưỡng mới
+    ✔ hạ hạn mức làm lũy kế chạm 90% thì cảnh báo ngay trong giao dịch phê duyệt
 
   MiningQuota – rủi ro khóa và người vận hành (biện pháp ở lớp hợp đồng)
     ✔ kẻ chiếm 1 khóa cán bộ không tự nâng hạn mức được; mỏ vẫn bị chặn khi vượt hạn mức
     ✔ thay cán bộ lộ khóa bằng 2/3: cán bộ cũ mất quyền, đề xuất đang mở bị vô hiệu
-    ✔ đổi khóa vận hành của mỏ: khóa cũ không ghi được, khóa mới ghi tiếp lũy kế cũ
+    ✔ đổi khóa vận hành của mỏ cần 2/3: một cán bộ không chiếm được quyền ghi; đủ 2/3 thì khóa mới ghi tiếp lũy kế cũ
+    ✔ đề xuất đổi khóa bị từ chối nếu địa chỉ mới đã được dùng trong lúc chờ phê duyệt
 
   WeeklyMerkleAnchor – phương án so sánh (gom gốc Merkle theo tuần)
     ✔ neo gốc tuần và chứng minh một ca thuộc tuần bằng Merkle proof; proof sai thì bị từ chối
     ✔ không chặn được vượt hạn mức tức thời: chỉ phát hiện QuotaBreachDetected sau khi tuần đã khai thác
 
 
-  20 passing (182ms)
+  22 passing (279ms)
 
 
-20 passing (20 mocha)
+22 passing (22 mocha)
 
 ╔══════════════════════════════════════════════════════════════════════════════════╗
 ║                               Gas Usage Statistics                               ║
@@ -61,29 +63,29 @@ Running Mocha tests
 ╟───────────────────────────┬─────────┬─────────┬─────────┬─────────┬──────────────╢
 ║ Function name             │ Min     │ Average │ Median  │ Max     │ #calls       ║
 ╟───────────────────────────┼─────────┼─────────┼─────────┼─────────┼──────────────╢
-║ approve                   │ 80315   │ 91348   │ 82308   │ 120460  │ 4            ║
-║ currentDay                │ 21851   │ 21851   │ 21851   │ 21851   │ 20           ║
-║ getMine                   │ 27880   │ 27880   │ 27880   │ 27880   │ 4            ║
+║ approve                   │ 81221   │ 92511   │ 85683   │ 123424  │ 6            ║
+║ currentDay                │ 21896   │ 21896   │ 21896   │ 21896   │ 22           ║
+║ getMine                   │ 27880   │ 27880   │ 27880   │ 27880   │ 6            ║
 ║ getProposal               │ 35371   │ 35371   │ 35371   │ 35371   │ 1            ║
-║ isOfficer                 │ 24320   │ 24320   │ 24320   │ 24320   │ 1            ║
+║ isOfficer                 │ 24298   │ 24298   │ 24298   │ 24298   │ 1            ║
 ║ mineCount                 │ 23549   │ 23549   │ 23549   │ 23549   │ 1            ║
 ║ officerEpoch              │ 23597   │ 23597   │ 23597   │ 23597   │ 1            ║
 ║ officers                  │ 29352   │ 29352   │ 29352   │ 29352   │ 2            ║
-║ producedIn                │ 25216   │ 25216   │ 25216   │ 25216   │ 7            ║
+║ producedIn                │ 25216   │ 25216   │ 25216   │ 25216   │ 8            ║
 ║ proposeOfficerReplacement │ 139556  │ 139556  │ 139556  │ 139556  │ 1            ║
-║ proposeQuotaChange        │ 134997  │ 149658  │ 152097  │ 152109  │ 7            ║
-║ recordShift               │ 65294   │ 76062   │ 83145   │ 85981   │ 17           ║
-║ registerMine              │ 125959  │ 142159  │ 143059  │ 143059  │ 19           ║
-║ setMineOperator           │ 57259   │ 57259   │ 57259   │ 57259   │ 1            ║
+║ proposeOperatorChange     │ 176948  │ 176948  │ 176948  │ 176948  │ 2            ║
+║ proposeQuotaChange        │ 134997  │ 149963  │ 152097  │ 152109  │ 8            ║
+║ recordShift               │ 65294   │ 76456   │ 83150   │ 85981   │ 18           ║
+║ registerMine              │ 125959  │ 141504  │ 143059  │ 143059  │ 22           ║
 ║ shiftDocHash              │ 25644   │ 25644   │ 25644   │ 25644   │ 1            ║
 ║ verifyShiftDocument       │ 26666   │ 26832   │ 26843   │ 26987   │ 3            ║
 ║ yearOfDay                 │ 26467   │ 26491   │ 26491   │ 26500   │ 8            ║
 ╟───────────────────────────┼─────────┼─────────┼─────────┼─────────┼──────────────╢
 ║ Deployment                │ Min     │ Average │ Median  │ Max     │ #deployments ║
 ╟───────────────────────────┼─────────┼─────────┼─────────┼─────────┼──────────────╢
-║                           │ 3251615 │ 3251615 │ 3251615 │ 3251615 │ 18           ║
+║                           │ 3431265 │ 3431265 │ 3431265 │ 3431265 │ 20           ║
 ╟───────────────────────────┼─────────┼─────────┴─────────┴─────────┴──────────────╢
-║ Bytecode size             │ 14144   │                                            ║
+║ Bytecode size             │ 14977   │                                            ║
 ╚═══════════════════════════╧═════════╧════════════════════════════════════════════╝
 ╔══════════════════════════════════════════════════════════════════════════════════╗
 ║ contracts/WeeklyMerkleAnchor.sol:WeeklyMerkleAnchor                              ║
@@ -113,18 +115,18 @@ Giả định: giá gas 1 gwei, 1 ETH = 90.000.000 VND, 50 mỏ, 52 tuần/năm.
 
 | Hàm | Gas | Chi phí 1 lần (VND) |
 |---|---:|---:|
-| Triển khai MiningQuota | 3251615 | 292.645 |
+| Triển khai MiningQuota | 3431265 | 308.814 |
 | Triển khai WeeklyMerkleAnchor | 1175808 | 105.823 |
 | registerMine | 143083 | 12.877 |
 | recordShift – ca đầu tiên của năm (ghi mới lũy kế) | 83154 | 7.484 |
 | recordShift – ca tiếp theo | 66054 | 5.945 |
 | anchorWeek (1 gốc Merkle/tuần) | 102748 | 9.247 |
 | proposeQuotaChange (đề xuất + phê duyệt 1/3) | 152109 | 13.690 |
-| approve (phê duyệt 2/3 + thực thi) | 80324 | 7.229 |
+| approve (phê duyệt 2/3 + thực thi) | 81230 | 7.311 |
 
 | Phương án | Giao dịch/tuần/mỏ | Gas/tuần/mỏ | Gas/năm (50 mỏ) | Chi phí/năm (50 mỏ, VND) | Chặn vượt hạn mức tức thời |
 |---|---:|---:|---:|---:|---|
-| A. Ghi theo ca (3 ca/ngày) | 21 | 1404234 | 3651008400 | 328.590.756 | Có – từ chối ngay ca làm vượt |
+| A. Ghi theo ca (3 ca/ngày) | 21 | 1404210 | 3650946000 | 328.585.140 | Có – từ chối ngay ca làm vượt |
 | B. Ghi theo ngày | 7 | 479562 | 1246861200 | 112.217.508 | Chậm tới 1 ngày |
 | C. Gốc Merkle theo tuần | 1 | 102748 | 267144800 | 24.043.032 | Không – chỉ phát hiện sau tới 7 ngày |
 
@@ -158,12 +160,12 @@ MiningQuotaModule#MiningQuota - 0x5FbDB2315678afecb367f032d93F642f64180aa3
 ================================================================================
 
 
-Mỏ MO-THAN-01, hạn mức năm 100000 tấn, ngày 20796
-Ghi ngày 20795 ca 1: 30000 tấn – tx 0x585847fca9a8e1f867dd9558aeaeadaa3fd660fc713523ac056ba3ca719cfcb7
-Ghi ngày 20795 ca 2: 30000 tấn – tx 0x7189fb711c4879f290fac88f622b41cf44b6198e96f3b3339fdfa4defdeb83c0
-Ghi ngày 20795 ca 3: 25000 tấn – tx 0x4bcc33074368692a173acca7fbdd581147cbed2cb67891a851b31ee293463cf1
-Ghi ngày 20796 ca 1: 6000 tấn – tx 0x01b40c94150e1ff9d0aec172a6bc578c00f922bb490b437f9660fb224382aee6
-Ghi ngày 20796 ca 2: 5000 tấn – tx 0x698c4bf51fa54c2afc5be87211cc2de5d7afb336a22edd137ac8514c4455fec8
+Mỏ MO-THAN-01, hạn mức năm 100000 tấn, ngày 20800
+Ghi ngày 20799 ca 1: 30000 tấn – tx 0xb43ff764a7ffb53e057641ffc53ebf092d9b5fba5e90fb09b3558e105a3f5c58
+Ghi ngày 20799 ca 2: 30000 tấn – tx 0xb456eb476d2c32851e8dba060501f8f1ed406d3a04c8241297972c5b6a5e5231
+Ghi ngày 20799 ca 3: 25000 tấn – tx 0x98ce2f7048d278d3651474cc47f23a9a62b37e73ed3af171d99283a9e37e08c0
+Ghi ngày 20800 ca 1: 6000 tấn – tx 0xd56c08bbebf57f9f87af6f15cfadc3c3ec8284c7433e9dc6ad260f7b6f9da1c4
+Ghi ngày 20800 ca 2: 5000 tấn – tx 0x8e057cb51c1ed4502efb66e9dbfc32b790814dc993cd61c191cae3b29c755e87
 Ca 3 hôm nay (5000 tấn) bị từ chối: QuotaExceeded(0x9af0d1ee6679e4b5883457c1a82caecbd050b00293d2d41cd780d491545abadf, 2026, 96000, 5000, 100000)
 Cán bộ 1 đề xuất #0 nâng hạn mức lên 110000 tấn – hạn mức hiện tại: 100000
 Cán bộ 2 phê duyệt -> hạn mức mới: 110000
@@ -175,17 +177,17 @@ Ghi lại ca 3 thành công. Lũy kế năm: 101000 tấn, đã cảnh báo: tru
 Giám sát MiningQuota 0x5FbDB2315678afecb367f032d93F642f64180aa3 (chainId 31337), lịch sử từ khối 0 đến 2
 [lịch sử] #2 Đăng ký mỏ MO-THAN-01: vận hành 0x90F79bf6EB2c4f870365E785982E1f101E93b906, hạn mức 100000 tấn/năm, cấp bởi 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
 Đang lắng nghe sự kiện mới... (Ctrl+C để dừng)
-[mới] #3 MO-THAN-01 ngày 2026-12-08 ca 1: +30000 tấn, lũy kế 2026 = 30000 tấn (30.0% hạn mức)
-[mới] #4 MO-THAN-01 ngày 2026-12-08 ca 2: +30000 tấn, lũy kế 2026 = 60000 tấn (60.0% hạn mức)
-[mới] #5 MO-THAN-01 ngày 2026-12-08 ca 3: +25000 tấn, lũy kế 2026 = 85000 tấn (85.0% hạn mức)
-[mới] #6 MO-THAN-01 ngày 2026-12-09 ca 1: +6000 tấn, lũy kế 2026 = 91000 tấn (91.0% hạn mức)
+[mới] #3 MO-THAN-01 ngày 2026-12-12 ca 1: +30000 tấn, lũy kế 2026 = 30000 tấn (30.0% hạn mức)
+[mới] #4 MO-THAN-01 ngày 2026-12-12 ca 2: +30000 tấn, lũy kế 2026 = 60000 tấn (60.0% hạn mức)
+[mới] #5 MO-THAN-01 ngày 2026-12-12 ca 3: +25000 tấn, lũy kế 2026 = 85000 tấn (85.0% hạn mức)
+[mới] #6 MO-THAN-01 ngày 2026-12-13 ca 1: +6000 tấn, lũy kế 2026 = 91000 tấn (91.0% hạn mức)
 [mới] #6 ⚠ CẢNH BÁO 90%: mỏ MO-THAN-01 năm 2026 đã khai thác 91000/100000 tấn (91.0%)
-[mới] #7 MO-THAN-01 ngày 2026-12-09 ca 2: +5000 tấn, lũy kế 2026 = 96000 tấn (96.0% hạn mức)
+[mới] #7 MO-THAN-01 ngày 2026-12-13 ca 2: +5000 tấn, lũy kế 2026 = 96000 tấn (96.0% hạn mức)
 [mới] #8 Đề xuất #0: đổi hạn mức mỏ MO-THAN-01 thành 110000 tấn, người đề xuất 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 (chờ 2/3 phê duyệt)
 [mới] #8 Đề xuất #0: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 phê duyệt (1/2)
 [mới] #9 Đề xuất #0: 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 phê duyệt (2/2)
 [mới] #9 Hạn mức mỏ MO-THAN-01: 100000 -> 110000 tấn (đề xuất #0)
-[mới] #10 MO-THAN-01 ngày 2026-12-09 ca 3: +5000 tấn, lũy kế 2026 = 101000 tấn (91.8% hạn mức)
+[mới] #10 MO-THAN-01 ngày 2026-12-13 ca 3: +5000 tấn, lũy kế 2026 = 101000 tấn (91.8% hạn mức)
 [mới] #10 ⚠ CẢNH BÁO 90%: mỏ MO-THAN-01 năm 2026 đã khai thác 101000/110000 tấn (91.8%)
 
 ================================================================================
@@ -193,15 +195,127 @@ Giám sát MiningQuota 0x5FbDB2315678afecb367f032d93F642f64180aa3 (chainId 31337
 ================================================================================
 Giám sát MiningQuota 0x5FbDB2315678afecb367f032d93F642f64180aa3 (chainId 31337), lịch sử từ khối 0 đến 10
 [lịch sử] #2 Đăng ký mỏ MO-THAN-01: vận hành 0x90F79bf6EB2c4f870365E785982E1f101E93b906, hạn mức 100000 tấn/năm, cấp bởi 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
-[lịch sử] #3 MO-THAN-01 ngày 2026-12-08 ca 1: +30000 tấn, lũy kế 2026 = 30000 tấn (30.0% hạn mức)
-[lịch sử] #4 MO-THAN-01 ngày 2026-12-08 ca 2: +30000 tấn, lũy kế 2026 = 60000 tấn (60.0% hạn mức)
-[lịch sử] #5 MO-THAN-01 ngày 2026-12-08 ca 3: +25000 tấn, lũy kế 2026 = 85000 tấn (85.0% hạn mức)
-[lịch sử] #6 MO-THAN-01 ngày 2026-12-09 ca 1: +6000 tấn, lũy kế 2026 = 91000 tấn (91.0% hạn mức)
+[lịch sử] #3 MO-THAN-01 ngày 2026-12-12 ca 1: +30000 tấn, lũy kế 2026 = 30000 tấn (30.0% hạn mức)
+[lịch sử] #4 MO-THAN-01 ngày 2026-12-12 ca 2: +30000 tấn, lũy kế 2026 = 60000 tấn (60.0% hạn mức)
+[lịch sử] #5 MO-THAN-01 ngày 2026-12-12 ca 3: +25000 tấn, lũy kế 2026 = 85000 tấn (85.0% hạn mức)
+[lịch sử] #6 MO-THAN-01 ngày 2026-12-13 ca 1: +6000 tấn, lũy kế 2026 = 91000 tấn (91.0% hạn mức)
 [lịch sử] #6 ⚠ CẢNH BÁO 90%: mỏ MO-THAN-01 năm 2026 đã khai thác 91000/100000 tấn (91.0%)
-[lịch sử] #7 MO-THAN-01 ngày 2026-12-09 ca 2: +5000 tấn, lũy kế 2026 = 96000 tấn (96.0% hạn mức)
+[lịch sử] #7 MO-THAN-01 ngày 2026-12-13 ca 2: +5000 tấn, lũy kế 2026 = 96000 tấn (96.0% hạn mức)
 [lịch sử] #8 Đề xuất #0: đổi hạn mức mỏ MO-THAN-01 thành 110000 tấn, người đề xuất 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 (chờ 2/3 phê duyệt)
 [lịch sử] #8 Đề xuất #0: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 phê duyệt (1/2)
 [lịch sử] #9 Đề xuất #0: 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 phê duyệt (2/2)
 [lịch sử] #9 Hạn mức mỏ MO-THAN-01: 100000 -> 110000 tấn (đề xuất #0)
-[lịch sử] #10 MO-THAN-01 ngày 2026-12-09 ca 3: +5000 tấn, lũy kế 2026 = 101000 tấn (91.8% hạn mức)
+[lịch sử] #10 MO-THAN-01 ngày 2026-12-13 ca 3: +5000 tấn, lũy kế 2026 = 101000 tấn (91.8% hạn mức)
 [lịch sử] #10 ⚠ CẢNH BÁO 90%: mỏ MO-THAN-01 năm 2026 đã khai thác 101000/110000 tấn (91.8%)
+
+================================================================================
+7) npx hardhat run scripts/part-a-demo.ts   (ví dụ Phần A)
+================================================================================
+
+
+=== A.1 Hàm băm biên bản ca (dữ liệu giả) ===
+Biên bản           : {"mo":"MO-THAN-01","ngay":"2026-12-09","ca":1,"san_luong_tan":"120.0","phieu_can":["PC-0001","PC-0002"]}
+Keccak-256         : 0x7cd590f48b2579b5ef9b7a693c5af42ce05838dcf5d6ff3342db32c84983f1bb (giá trị docHash ghi lên chuỗi)
+SHA-256            : 0x58d84c49203f0de9483808b6c2ea3721700be20988cc34fae6900e74e2833afd
+Keccak-256 (sửa 120.0 -> 120.1): 0x9343197906621ce47ec7859b716dd974d754124cebb5b0d7be895c871616ab56
+Số bit khác nhau   : 137 / 256 (hiệu ứng tuyết lở)
+Keccak-256('')     : 0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470 (vector kiểm thử Ethereum, khác SHA3-256(''))
+
+=== A.1b Băm dữ liệu dễ đoán: dò ngược bằng từ điển ===
+mineId 0xa38bb8b9283547eb… bị dò ra "MO-THAN-07" sau 106 lần thử
+Băm CCCD không muối: 0xfcfd3065a80c39ed8898b0e91b4ed368205299a7dd774e9a44a406058b71fef2 -> vét cạn được (12 chữ số, phần đầu là mã tỉnh/năm sinh)
+Băm CCCD có muối    : 0xf666970bd26395a065cd6c31d196648bf0abd6b6c2a9b6e2ec9f29784796628d (muối 32 byte giữ ngoài chuỗi)
+
+=== A.2 Cây Merkle cho 1 ngày (3 ca) và 1 tuần (21 ca) ===
+Gốc Merkle ngày 1 (3 ca) : 0x52bfbb3d0b774248e03456638861f71b9af0b9bbc4a6d8e615cff600345b2481
+Gốc Merkle tuần (21 ca)  : 0xfe2a82e58a08ca4d4f8d94eaec94d3e470c6632435b87edff0b58c487e72dc9b
+Số tầng: 6, bằng chứng cho ca #10: 5 giá trị băm (⌈log2 21⌉ = 5)
+Hợp đồng xác minh ca #10 (123 tấn)          : true
+Hợp đồng xác minh ca #10 bị sửa thành 173 tấn: false
+Bộ kiểm tra ngây thơ chấp nhận NÚT TRONG như một lá  : true
+Hợp đồng chỉ nhận (ngày, ca, sản lượng, băm) rồi tự băm 2 lần nên không thể đưa nút trong vào làm lá.
+
+=== A.3 Chữ ký số ECDSA (secp256k1) và địa chỉ tài khoản ===
+Khóa công khai (rút gọn): 0x04b583e5100d001507…
+20 byte cuối Keccak-256(X||Y): 0x640fccfc51d88710f501036532369c7f1e1428a6
+Địa chỉ EIP-55 (ethers)      : 0x640fcCFC51D88710F501036532369C7f1E1428A6 -> khớp: true
+Chữ ký (r,s,v) 65 byte       : 0x80b01709ec310b665bdd348b…
+Khôi phục người ký từ chữ ký : 0x640fcCFC51D88710F501036532369C7f1E1428A6 -> đúng ví: true
+Khôi phục với thông điệp sửa : 0x9F8ab7aBA2e8209D34Dc59C0Bfd85dA17680Bd68 -> KHÁC ví
+Ký lại cùng thông điệp       : giống hệt (k tất định theo RFC 6979)
+Giao dịch recordShift đã ký, from (=msg.sender) : 0x640fcCFC51D88710F501036532369C7f1E1428A6
+Sửa 120 -> 12 tấn, giữ chữ ký cũ, from khôi phục: 0x4f7D815853c22cA489fFBfd16B9EE636Bd00C7e7 -> không còn là mỏ, bị NotMineOperator
+chainId nằm trong dữ liệu được ký (EIP-155/1559): phát lại sang chuỗi khác sẽ sai chữ ký
+
+=== A.4 Ngưỡng đồng thuận BFT (QBFT) – n ≥ 3f + 1, quorum = ⌈2n/3⌉ ===
+| n validator | f chịu lỗi Byzantine | quorum | số nút offline tối đa vẫn ra khối |
+|---:|---:|---:|---:|
+| 3 | 0 | 2 | 1 |
+| 4 | 1 | 3 | 1 |
+| 5 | 1 | 4 | 1 |
+| 6 | 1 | 4 | 2 |
+| 7 | 2 | 5 | 2 |
+
+Kịch bản n = 4 validator: Cục quản lý khoáng sản (TW), Sở quản lý khoáng sản (tỉnh), Kiểm toán, Đại diện các mỏ
+  0 nút dừng -> vẫn hoàn tất khối
+  1 nút dừng -> vẫn hoàn tất khối
+  2 nút dừng -> MẠNG DỪNG (mất tính sống), mỏ không ghi được ca
+
+================================================================================
+8) node scripts/decision-matrix.mjs   (ma trận quyết định và độ nhạy – Phần B)
+================================================================================
+Bảng B.x. Ma trận quyết định (trọng số cơ sở)
+
+| Tiêu chí | Trọng số | P1 | P2 | P3 | P4 |
+|---|---:|---:|---:|---:|---:|
+| K1. Chống sửa đổi/thao túng đơn phương | 25,0% | 2 | 4 | 3 | 5 |
+| K2. Áp dụng quy tắc ngay lúc ghi | 20,0% | 5 | 5 | 5 | 4 |
+| K3. Quyền riêng tư và tuân thủ pháp lý | 15,0% | 5 | 4 | 4 | 1 |
+| K4. Chi phí năm đầu | 20,0% | 5 | 2 | 4 | 3 |
+| K5. Độ phức tạp vận hành, năng lực triển khai | 10,0% | 5 | 2 | 4 | 1 |
+| K6. Kiểm toán tự kiểm chứng | 10,0% | 3 | 4 | 5 | 5 |
+| **Điểm có trọng số** | 100% | **4,05** | **3,60** | **4,05** | **3,40** |
+
+Độ nhạy: mỗi trọng số thay đổi ±15% (tương đối), các trọng số khác co giãn theo tỷ lệ
+
+| Trọng số thay đổi | Giá trị mới | P1 | P2 | P3 | P4 | Dẫn đầu | Đổi kết luận? |
+|---|---:|---:|---:|---:|---:|---|---|
+| K1 −15% | 21,3% | 4,15 | 3,58 | 4,10 | 3,32 | P1 | Không |
+| K1 +15% | 28,7% | 3,95 | 3,62 | 4,00 | 3,48 | P3 | Không |
+| K2 −15% | 17,0% | 4,01 | 3,55 | 4,01 | 3,38 | P1 = P3 | Không |
+| K2 +15% | 23,0% | 4,09 | 3,65 | 4,09 | 3,42 | P1 = P3 | Không |
+| K3 −15% | 12,8% | 4,02 | 3,59 | 4,05 | 3,46 | P3 | Không |
+| K3 +15% | 17,3% | 4,08 | 3,61 | 4,05 | 3,34 | P1 | Không |
+| K4 −15% | 17,0% | 4,01 | 3,66 | 4,05 | 3,41 | P3 | Không |
+| K4 +15% | 23,0% | 4,09 | 3,54 | 4,05 | 3,39 | P1 | Không |
+| K5 −15% | 8,5% | 4,03 | 3,63 | 4,05 | 3,44 | P3 | Không |
+| K5 +15% | 11,5% | 4,07 | 3,57 | 4,05 | 3,36 | P1 | Không |
+| K6 −15% | 8,5% | 4,07 | 3,59 | 4,03 | 3,37 | P1 | Không |
+| K6 +15% | 11,5% | 4,03 | 3,61 | 4,07 | 3,43 | P3 | Không |
+
+Độ nhạy mạnh hơn: ±15 điểm phần trăm (tuyệt đối) cho hai trọng số chính
+
+| Kịch bản | P1 | P2 | P3 | P4 | Dẫn đầu |
+|---|---:|---:|---:|---:|---|
+| K1 = 10,0% | 4,46 | 3,52 | 4,26 | 3,08 | P1 |
+| K1 = 40,0% | 3,64 | 3,68 | 3,84 | 3,72 | P3 |
+| K4 = 5,0% | 3,87 | 3,90 | 4,06 | 3,47 | P3 |
+| K4 = 35,0% | 4,23 | 3,30 | 4,04 | 3,32 | P1 |
+
+Ngưỡng đổi chiều (quét trọng số từ 0% đến 60%, bước 0,5%)
+
+- K1 (cơ sở 25,0%): P1→P3 tại 25,5%; P3→P4 tại 43,5%
+- K2 (cơ sở 20,0%): không đổi
+- K3 (cơ sở 15,0%): P3→P1 tại 15,5%
+- K4 (cơ sở 20,0%): P3→P1 tại 20,5%
+- K5 (cơ sở 10,0%): P3→P1 tại 10,5%
+- K6 (cơ sở 10,0%): P1→P3 tại 10,5%
+
+Kịch bản điều kiện: P2 dùng hạ tầng chuỗi liên kết dùng chung (K4: 2→4, K5: 2→3)
+
+| Phương án | Điểm có trọng số |
+|---|---:|
+| P1 | 4,05 |
+| P2 | 4,10 |
+| P3 | 4,05 |
+| P4 | 3,40 |

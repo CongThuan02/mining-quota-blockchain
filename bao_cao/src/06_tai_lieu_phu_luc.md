@@ -48,7 +48,7 @@ Ngày truy cập các nguồn trực tuyến: 09/12/2026, trừ khi ghi khác.
 
 [23] Quốc hội (2024). *Luật Địa chất và khoáng sản* số 54/2024/QH15 ngày 29/11/2024, hiệu lực 01/07/2025; Văn phòng Quốc hội (2026). Văn bản hợp nhất số 149/2026/VBHN-VPQH. https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/01/luat54.pdf
 
-[24] Quốc hội (2023). *Luật Giao dịch điện tử* số 20/2023/QH15 ngày 22/6/2023, hiệu lực 01/07/2024.
+[24] Quốc hội (2023). *Luật Giao dịch điện tử* số 20/2023/QH15 ngày 22/6/2023, hiệu lực 01/07/2024 (Điều 22, 23 về chữ ký điện tử). Cơ sở dữ liệu quốc gia về văn bản pháp luật. https://vbpl.vn/van-ban/chi-tiet/x--179833
 
 [25] Thủ tướng Chính phủ (2024). Quyết định số 1236/QĐ-TTg ngày 22/10/2024 ban hành Chiến lược quốc gia về ứng dụng và phát triển công nghệ chuỗi khối đến năm 2025, định hướng đến năm 2030.
 
@@ -80,13 +80,15 @@ Ngày truy cập các nguồn trực tuyến: 09/12/2026, trừ khi ghi khác.
 
 [39] Haber, S., & Stornetta, W. S. (1991). How to time-stamp a digital document. *Journal of Cryptology*, 3(2), 99–111. https://doi.org/10.1007/BF00196791
 
+[40] Buterin, V., Feist, D., Loerakker, D., Kadianakis, G., Garnett, M., Taiwo, M., & Dietrichs, A. (2022). *EIP-4844: Shard Blob Transactions*. https://eips.ethereum.org/EIPS/eip-4844
+
 # PHỤ LỤC 1. HƯỚNG DẪN CHẠY LẠI NGUYÊN MẪU
 
 Yêu cầu Node.js ≥ 22.13. Trong thư mục `ma_nguon_mau`:
 
 ```bash
 npm ci                                    # cài đúng phiên bản trong package-lock.json
-npx hardhat test --gas-stats              # 20 kiểm thử + bảng gas (C1, C3)
+npx hardhat test --gas-stats              # 22 kiểm thử + bảng gas (C1, C3)
 npx hardhat run scripts/gas-compare.ts    # so sánh 3 phương án (C3)
 npx hardhat run scripts/part-a-demo.ts    # ví dụ băm, Merkle, ECDSA, QBFT (Phần A)
 node scripts/decision-matrix.mjs          # ma trận quyết định và độ nhạy (Phần B)
@@ -101,18 +103,25 @@ node scripts/monitor.mjs
 npx hardhat run scripts/simulate.ts --network localhost
 ```
 
-Các tài khoản của `npx hardhat node` là khóa công khai đã biết, chỉ dùng cho mạng cục bộ. Dự án không chứa khóa riêng, cụm từ khôi phục hay API key. Tệp `ket_qua_chay.txt` chứa đầu ra thực tế của các lệnh trên (chạy ngày 09/12/2026, Node v25.8.0, Hardhat 3.23.0).
+Các tài khoản của `npx hardhat node` là khóa công khai đã biết, chỉ dùng cho mạng cục bộ. Dự án không chứa khóa riêng, cụm từ khôi phục hay API key. Tệp `ket_qua_chay.txt` chứa đầu ra thực tế của các lệnh trên (chạy ngày 13/12/2026, Node v25.9.0, Hardhat 3.23.0). Mã nguồn và lịch sử chạy CI: https://github.com/CongThuan02/mining-quota-contracts.
 
 # BẢNG KHAI BÁO SỬ DỤNG AI
 
-| Công cụ | Mục đích sử dụng | Phần của bài | Học viên kiểm chứng |
-|----------------------|----------------------------------|--------------|------------------------------|
-| Claude (Anthropic), dùng qua công cụ lập trình dòng lệnh | Đọc và tóm tắt yêu cầu đề bài, đề cương học phần | Toàn bài (lập kế hoạch) | Đối chiếu lại với phiếu giao đề và đề cương |
-| Claude (Anthropic) | Sinh mã hợp đồng `MiningQuota`, `DayCalendar`, `WeeklyMerkleAnchor`, 20 kiểm thử, mô-đun Ignition, `monitor.mjs`, các script, CI, giao diện | Phần C | Chạy lại toàn bộ kiểm thử và triển khai cục bộ; đọc và giải thích được từng hàm |
-| Claude (Anthropic) | Viết script ví dụ Phần A, ma trận quyết định và độ nhạy | Phần A, B | Chạy lại script; kiểm tra công thức điểm có trọng số |
-| Claude (Anthropic) | Soạn bản thảo văn bản báo cáo Phần A–D, bảng biểu, sơ đồ | Phần A–D | Rà soát nội dung, chỉnh sửa lập luận, trọng số và đơn giá theo hiểu biết của học viên |
-| Claude (Anthropic), công cụ tìm kiếm web | Tra cứu và đối chiếu văn bản pháp luật (Luật 54/2024/QH15, 20/2023/QH15, 91/2025/QH15) và tài liệu Besu QBFT | Phần A.4, D2 | Mở lại văn bản gốc trên cổng thông tin chính thức để kiểm tra điều khoản |
+Công cụ AI duy nhất được sử dụng: **Claude (Anthropic)**, dùng qua trợ lý lập trình trên dòng lệnh có quyền đọc tệp, chạy lệnh, ghi tệp và tìm kiếm web trong thư mục bài làm; thời gian sử dụng: 02/12–13/12/2026. Mức độ: **Tạo chính** – AI sinh bản đầu tiên, học viên rà soát và chỉnh sửa; **Hỗ trợ** – học viên quyết định nội dung, AI tính toán, tra cứu hoặc trình bày.
+
+| TT | Nội dung AI thực hiện | Phần của bài | Mức độ | Học viên kiểm chứng, chỉnh sửa |
+|----:|----------------------------------|---------|---------|------------------------------|
+| 1 | Đọc phiếu giao đề, đề cương, bài giảng; tóm tắt yêu cầu và danh sách việc cần làm | Lập kế hoạch | Hỗ trợ | Đối chiếu bản tóm tắt với phiếu giao đề và đề cương |
+| 2 | Viết hợp đồng `MiningQuota`, `DayCalendar`, `WeeklyMerkleAnchor`; chọn các quy tắc bổ sung (ghi trễ 1 ngày, đề xuất hết hạn 3 ngày, đổi khóa mỏ cần 2/3) | C1 | Tạo chính | Đọc từng hàm, giải thích được `recordShift` và đa chữ ký 2/3; quyết định giữ hay đổi các quy tắc bổ sung |
+| 3 | Viết 22 kiểm thử, mô-đun Ignition, `monitor.mjs`, các script, CI, giao diện MetaMask, README | C1, C2 | Tạo chính | Tự chạy `npm ci`, `npx hardhat test` (22 passing), triển khai cục bộ và xem monitor in cảnh báo 90% |
+| 4 | Chạy kiểm thử, triển khai, giám sát, đo gas và ghi đầu ra vào `ket_qua_chay.txt`; đưa mã lên GitHub và kiểm tra CI | C2, C3 | Tạo chính | Chạy lại các lệnh trong Phụ lục 1, so sánh với `ket_qua_chay.txt` và trang Actions |
+| 5 | Viết script ví dụ Phần A (`part-a-demo.ts`) và giải thích kết quả | A | Tạo chính | Chạy lại script; tự tính lại một bằng chứng Merkle |
+| 6 | Chọn tiêu chí, trọng số, chấm điểm ma trận; viết script tính điểm và độ nhạy | B.3, B.4 | Tạo chính | Xem lại căn cứ từng trọng số và điểm; tính lại tổng có trọng số bằng bảng tính |
+| 7 | Đặt đơn giá chi phí năm đầu, giá gas, tỷ giá và đơn giá thất thu giả định; tính chi phí và điểm hòa vốn | C3.2, D4 | Tạo chính | Kiểm tra lại phép tính; các đơn giá được ghi rõ là giả định |
+| 8 | Tra cứu văn bản pháp luật (Luật 54/2024/QH15, 20/2023/QH15, 91/2025/QH15) và tài liệu Besu QBFT; soạn phần pháp lý | A.4, D2 | Tạo chính | Mở lại văn bản gốc trên cổng thông tin chính thức để kiểm tra số điều, khoản được trích |
+| 9 | Soạn bản nháp lời văn Mở đầu, Phần A–D; vẽ sơ đồ; viết công cụ dựng báo cáo | Toàn bài | Tạo chính | Rà soát nội dung, đối chiếu số liệu với `ket_qua_chay.txt` |
+| 10 | Rà soát báo cáo theo tiêu chí chấm, chỉ ra lỗi (ví dụ: ngưỡng BFT, đếm trùng tiêu chí ma trận) và sửa theo yêu cầu của học viên | Toàn bài | Hỗ trợ | Học viên quyết định sửa hay giữ từng điểm, bao gồm việc chấp nhận kết luận mới của ma trận |
 
 Table: Bảng khai báo công cụ AI
 
-Học viên chịu trách nhiệm về toàn bộ nội dung nộp và có thể giải thích mọi đoạn mã trong nguyên mẫu.
+AI không được cung cấp dữ liệu thật, khóa riêng hay tài khoản ví chứa tài sản thật. Học viên chịu trách nhiệm về toàn bộ nội dung nộp và phải giải thích được mọi đoạn mã, mọi lựa chọn thiết kế trong nguyên mẫu.

@@ -71,8 +71,8 @@ Băm hai lần có cùng mục đích với tiền tố 0x00/0x01 trong Bài th�
 Table: Bảng A.3. Giả định an toàn của cây Merkle
 
 ```text
-Gốc ngày 1 (3 ca) : 0x0415fa8d8ca7a46d32a696f3b5b27c264a6d2b9336075e0b812eca46562a36ee
-Gốc tuần (21 ca)  : 0x1c125cddd2b0d53d05e33a503f3f7e80a0e7824326ddb4bcc6ad90f4e16f6902
+Gốc ngày 1 (3 ca) : 0x52bfbb3d0b774248e03456638861f71b9af0b9bbc4a6d8e615cff600345b2481
+Gốc tuần (21 ca)  : 0xfe2a82e58a08ca4d4f8d94eaec94d3e470c6632435b87edff0b58c487e72dc9b
 Số tầng: 6, bằng chứng cho ca #10: 5 giá trị băm (⌈log2 21⌉ = 5)
 Hợp đồng xác minh ca #10 (123 tấn)           : true
 Hợp đồng xác minh ca #10 bị sửa thành 173 tấn: false
@@ -98,20 +98,20 @@ Nút mạng khôi phục $Q$ từ chữ ký, suy ra địa chỉ và đưa vào 
 |-----------------------------------|-----------------------------------------------------------------|
 | **G9.** Bài toán logarit rời rạc trên đường cong elliptic (ECDLP) là khó | Ai cũng suy được khóa riêng và giả danh cán bộ hoặc mỏ. Máy tính lượng tử chạy thuật toán Shor phá được giả định này; hướng dài hạn là chữ ký hậu lượng tử ML-DSA [13] |
 | **G10.** Số $k$ không lặp lại, không đoán được | Hai chữ ký dùng chung $k$ làm lộ $d$. Tiền lệ: khóa ký PS3 (2010) và các ví Bitcoin trên Android (2013) [14]. Thư viện ethers v6 dùng $k$ tất định theo RFC 6979 [11] |
-| **G11.** Khóa riêng giữ bí mật, thiết bị ký không bị chiếm | **Lộ khóa mỏ**: kẻ gian ghi sản lượng giả, có thể ghi đầy hạn mức để mỏ thật bị chặn; xử lý bằng `setMineOperator`. **Lộ 1 khóa cán bộ**: chỉ tạo được đề xuất, không đủ 2/3. **Lộ 2 khóa cán bộ**: giả định đa chữ ký bị phá, hạn mức đổi được tùy ý |
+| **G11.** Khóa riêng giữ bí mật, thiết bị ký không bị chiếm | **Lộ khóa mỏ**: kẻ gian ghi sản lượng giả, có thể ghi đầy hạn mức để mỏ thật bị chặn; xử lý bằng đề xuất đổi khóa `proposeOperatorChange` (2/3). **Lộ 1 khóa cán bộ**: chỉ tạo được đề xuất, không đủ 2/3 để đổi hạn mức hay chiếm quyền ghi của mỏ. **Lộ 2 khóa cán bộ**: giả định đa chữ ký bị phá, hạn mức và khóa mỏ đổi được tùy ý |
 | **G12.** Chữ ký gắn với nonce và `chainId` (EIP-155/1559) [12] | Không có chống phát lại thì giao dịch phê duyệt bị gửi lặp hoặc gửi sang chuỗi khác; hợp đồng còn chặn thêm bằng `hasApproved` và `ShiftAlreadyRecorded` |
 | **G13.** Người ký hiểu mình ký gì | Ký mù qua giao diện bị tráo, như vụ Bybit 2025 [15], dẫn tới phê duyệt nhầm đề xuất nâng hạn mức |
 
 Table: Bảng A.4. Giả định an toàn của ECDSA và địa chỉ
 
 ```text
-20 byte cuối Keccak-256(X||Y): 0x40e4041b715ea08961b7ffa124bc94c06bf8b201
-Địa chỉ EIP-55 (ethers)      : 0x40e4041b715eA08961B7Ffa124bc94C06bF8b201 -> khớp: true
-Khôi phục người ký từ chữ ký : 0x40e4...b201 -> đúng ví: true
-Khôi phục với thông điệp sửa : 0xDb943CDd5Ec1F7fC32CCD33EaA324DCFec49AcC6 -> KHÁC ví
+20 byte cuối Keccak-256(X||Y): 0x640fccfc51d88710f501036532369c7f1e1428a6
+Địa chỉ EIP-55 (ethers)      : 0x640fcCFC51D88710F501036532369C7f1E1428A6 -> khớp: true
+Khôi phục người ký từ chữ ký : 0x640f...28A6 -> đúng ví: true
+Khôi phục với thông điệp sửa : 0x9F8ab7aBA2e8209D34Dc59C0Bfd85dA17680Bd68 -> KHÁC ví
 Ký lại cùng thông điệp       : giống hệt (k tất định theo RFC 6979)
-Giao dịch recordShift đã ký, from (=msg.sender) : 0x40e4...b201
-Sửa 120 -> 12 tấn, giữ chữ ký cũ, from khôi phục: 0x275c...2A69 -> NotMineOperator
+Giao dịch recordShift đã ký, from (=msg.sender) : 0x640f...28A6
+Sửa 120 -> 12 tấn, giữ chữ ký cũ, from khôi phục: 0x4f7D...C7e7 -> NotMineOperator
 ```
 
 Khóa được sinh ngẫu nhiên mỗi lần chạy, nên địa chỉ in ra sẽ khác nhau giữa các lần. Ví dụ cuối nối thẳng vào hợp đồng: sửa nội dung giao dịch khiến `msg.sender` thành một địa chỉ lạ, và hợp đồng từ chối giao dịch đó.
@@ -148,7 +148,7 @@ Cấu hình đề xuất gồm $n=4$ validator: cơ quan quản lý khoáng sả
 
 | Giả định | Hậu quả trong Đề 7 nếu bị phá vỡ |
 |-----------------------------------|-----------------------------------------------------------------|
-| **G14.** Tối đa $f=1$ validator gian lận | **Hai** validator thông đồng chặn được mọi khối mới, và có thể kiểm duyệt, ví dụ không cho ghi đề xuất hạ hạn mức. **Ba** validator thông đồng ghi được lịch sử tùy ý |
+| **G14.** Tối đa $f=1$ validator gian lận | Với $n=4$, hai quorum 3 nút bất kỳ giao nhau đúng 2 nút. Vì vậy **hai** validator thông đồng đã phá được **cả tính sống lẫn tính an toàn**: chặn mọi khối mới hoặc kiểm duyệt (ví dụ không cho ghi đề xuất hạ hạn mức), và ký cho hai khối mâu thuẫn ở cùng độ cao để hai nhóm nút trung thực thấy hai lịch sử sản lượng khác nhau. **Ba** validator thông đồng tự tạo quorum, ghi được lịch sử tùy ý. Nếu một validator là đại diện các mỏ thì chỉ cần thêm một cơ quan thông đồng là đủ hai nút |
 | **G15.** Validator thực sự độc lập (khác tổ chức, hạ tầng, người giữ khóa) | Nếu ba nút do một đơn vị quản trị, hệ thống thực chất quay về mô hình một bên được tin, và blockchain mất lợi thế so với CSDL |
 | **G16.** Mạng đồng bộ một phần (điều kiện của tính sống) | Hai nút mất kết nối thì mạng dừng, mỏ không ghi được ca. Nguyên mẫu chỉ cho ghi trễ 1 ngày, nên mạng dừng quá 1 ngày sẽ làm **mất ca**. Cần quy trình ghi bù (Phần D) |
 | **G17.** Khóa validator an toàn; kết nạp validator được quản trị đúng | Lợi dụng biểu quyết hơn 50% để đưa nút của mình vào sẽ dẫn về tình huống G14 |

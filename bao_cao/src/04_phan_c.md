@@ -4,12 +4,12 @@ Nguyên mẫu được sửa từ mã nguồn mẫu Hardhat 3 của bài giảng
 
 | Tệp | Nội dung | Số dòng |
 |--------------------------------------|----------------------------------------------------|----------:|
-| `contracts/MiningQuota.sol` | Hợp đồng chính | 320 |
+| `contracts/MiningQuota.sol` | Hợp đồng chính | 335 |
 | `contracts/DayCalendar.sol` | Thư viện quy đổi thời gian → ngày/năm theo giờ Việt Nam | 23 |
 | `contracts/WeeklyMerkleAnchor.sol` | Phương án so sánh: neo gốc Merkle theo tuần | 94 |
-| `test/MiningQuota.ts` | 20 kiểm thử Mocha + ethers v6 | 295 |
+| `test/MiningQuota.ts` | 22 kiểm thử Mocha + ethers v6 | 324 |
 | `ignition/modules/MiningQuota.ts` | Triển khai và đăng ký mỏ mẫu | 22 |
-| `scripts/monitor.mjs`, `simulate.ts`, `gas-compare.ts`, `merkle.ts`, `part-a-demo.ts`, `decision-matrix.mjs` | Giám sát, tạo dữ liệu giả, đo gas, Merkle, ví dụ Phần A, ma trận Phần B | 473 |
+| `scripts/monitor.mjs`, `simulate.ts`, `gas-compare.ts`, `merkle.ts`, `part-a-demo.ts`, `decision-matrix.mjs` | Giám sát, tạo dữ liệu giả, đo gas, Merkle, ví dụ Phần A, ma trận Phần B | 495 |
 | `.github/workflows/test.yml`, `frontend/index.html` | CI; giao diện tra cứu | – |
 
 Table: Bảng C.1. Cấu trúc mã nguồn
@@ -18,7 +18,7 @@ Table: Bảng C.1. Cấu trúc mã nguồn
 
 ### C1.1. Thiết kế hợp đồng `MiningQuota`
 
-Hợp đồng viết bằng Solidity `^0.8.24`, biên dịch bằng solc 0.8.28 [33]. Kích thước bytecode là 14.144 byte, dưới giới hạn 24.576 byte của EIP-170.
+Hợp đồng viết bằng Solidity `^0.8.24`, biên dịch bằng solc 0.8.28 [33]. Kích thước bytecode là 14.977 byte, dưới giới hạn 24.576 byte của EIP-170.
 
 **Vai trò (3 vai trò):**
 
@@ -39,8 +39,8 @@ Một địa chỉ không thể vừa là cán bộ vừa là mỏ (lỗi `Addre
 
 **Giao diện hợp đồng:**
 
-- 6 hàm ghi: `registerMine`, `setMineOperator`, `recordShift`, `proposeQuotaChange`, `proposeOfficerReplacement`, `approve`.
-- 8 sự kiện, gồm `ShiftRecorded`, `QuotaWarning`, `ProposalCreated`, `ProposalApproved`, `QuotaChanged`, `OfficerReplaced`.
+- 6 hàm ghi: `registerMine`, `recordShift`, `proposeQuotaChange`, `proposeOperatorChange`, `proposeOfficerReplacement`, `approve`.
+- 8 sự kiện, gồm `ShiftRecorded`, `QuotaWarning`, `ProposalCreated`, `ProposalApproved`, `QuotaChanged`, `MineOperatorChanged`, `OfficerReplaced`.
 - 21 lỗi tùy biến, ví dụ `QuotaExceeded`, `ShiftAlreadyRecorded`, `AlreadyApproved`, `ProposalStale`.
 
 **Hàm ghi sản lượng theo ca** là trung tâm của yêu cầu 1, 3 và 4:
@@ -87,24 +87,24 @@ Hàm được viết theo thứ tự **kiểm tra → cập nhật trạng thái
 2. Cán bộ thứ hai gọi `approve(id)`. Khi `approvals >= THRESHOLD (2)`, hợp đồng thực thi ngay trong cùng giao dịch.
 3. Mỗi cán bộ chỉ được phê duyệt một lần (`hasApproved[id][officer]`); phê duyệt lặp bị từ chối với `AlreadyApproved`.
 4. Đề xuất hết hạn sau 3 ngày.
-5. Không cho hạ hạn mức xuống dưới lũy kế đã ghi. Nếu nâng hạn mức làm lũy kế xuống dưới 90%, cờ cảnh báo được mở lại để cảnh báo ở ngưỡng mới.
+5. Không cho hạ hạn mức xuống dưới lũy kế đã ghi. Hạn mức mới được so với lũy kế để tính lại cảnh báo: hạ hạn mức làm lũy kế chạm 90% thì phát `QuotaWarning` ngay trong giao dịch phê duyệt; nâng hạn mức làm lũy kế xuống dưới 90% thì cờ cảnh báo được mở lại.
 
-Cùng cơ chế này dùng để **thay cán bộ** khi lộ khóa. Khi đó `officerEpoch` tăng lên và mọi đề xuất đang mở trở thành vô hiệu (Hình C.2).
+Cùng cơ chế 2/3 được dùng cho hai thao tác nhạy cảm khác. **Đổi địa chỉ vận hành của mỏ** (`proposeOperatorChange`) cần 2/3, vì nếu một cán bộ tự đổi được thì cán bộ bị lộ khóa có thể chiếm quyền ghi sản lượng của mỏ; lúc thực thi, hợp đồng kiểm tra lại địa chỉ mới chưa bị dùng cho mỏ hay cán bộ khác (`AddressInUse`). **Thay cán bộ** khi lộ khóa (`proposeOfficerReplacement`) làm `officerEpoch` tăng lên, và mọi đề xuất đang mở trở thành vô hiệu (Hình C.2). Chỉ riêng việc đăng ký mỏ và cấp hạn mức ban đầu do một cán bộ thực hiện, vì nó sao chép giấy phép đã ban hành ngoài chuỗi (`licenseHash`); kiểm toán đối chiếu sự kiện `MineRegistered` với danh sách giấy phép.
 
 ![Hình C.2. Máy trạng thái của một đề xuất đa chữ ký](hinh/c1_de_xuat.png){width=100%}
 
 | Yêu cầu riêng | Cài đặt | Kiểm thử chứng minh |
 |----------------------------|----------------------------------------------------|--------------------|
 | 1. Hạn mức năm; ghi theo ca; **từ chối** khi vượt | `recordShift`, `QuotaExceeded`; ca 1..3, mỗi ca một lần | #6, #8 |
-| 2. Điều chỉnh hạn mức cần **2/3** cán bộ | `proposeQuotaChange` + `approve`, `THRESHOLD = 2`, `hasApproved` | #12–#16 |
-| 3. Cảnh báo khi lũy kế ≥ **90%** | Sự kiện `QuotaWarning`, phát một lần mỗi mỏ mỗi năm | #9, #15 |
+| 2. Điều chỉnh hạn mức cần **2/3** cán bộ | `proposeQuotaChange` + `approve`, `THRESHOLD = 2`, `hasApproved` | #12–#15, #17 |
+| 3. Cảnh báo khi lũy kế ≥ **90%** | Sự kiện `QuotaWarning`, phát một lần mỗi mỏ mỗi năm; tính lại khi đổi hạn mức | #9, #15, #16 |
 | 4. Sang năm mới lũy kế về 0 | `YearStat` theo `(mỏ, năm)`, `yearOfDay` | #10, #11 |
 
 Table: Bảng C.2. Ánh xạ yêu cầu riêng của Đề 7
 
 ### C1.2. Kiểm thử
 
-Bộ kiểm thử `test/MiningQuota.ts` gồm **20 kiểm thử viết mới** (Mocha + ethers v6 [31], [32]), trong đó **14 kiểm thử có kịch bản lỗi**. Đề yêu cầu tối thiểu 10 kiểm thử và 4 kịch bản lỗi. Các kịch bản lỗi bao gồm sai quyền, sai trạng thái, trùng dữ liệu, vượt giới hạn, đầu vào sai, hết hạn và đề xuất vô hiệu. Mỗi kiểm thử tự triển khai hợp đồng mới. Các kiểm thử về năm mới và hết hạn dùng `networkHelpers.time` để tua thời gian của mạng mô phỏng.
+Bộ kiểm thử `test/MiningQuota.ts` gồm **22 kiểm thử viết mới** (Mocha + ethers v6 [31], [32]), trong đó **15 kiểm thử có kịch bản lỗi**. Đề yêu cầu tối thiểu 10 kiểm thử và 4 kịch bản lỗi. Các kịch bản lỗi bao gồm sai quyền, sai trạng thái, trùng dữ liệu, vượt giới hạn, đầu vào sai, hết hạn, đề xuất vô hiệu và địa chỉ đã được dùng. Mỗi kiểm thử tự triển khai hợp đồng mới. Các kiểm thử về năm mới và hết hạn dùng `networkHelpers.time` để tua thời gian của mạng mô phỏng.
 
 | # | Kịch bản | Loại | Lỗi được kiểm tra |
 |----:|----------------------------------------------------|----------------|----------------------------|
@@ -123,15 +123,17 @@ Bộ kiểm thử `test/MiningQuota.ts` gồm **20 kiểm thử viết mới** (
 | 13 | Phê duyệt hai lần, người ngoài, đề xuất đã thực thi, không tồn tại | Lỗi – sai trạng thái | `AlreadyApproved`, `NotOfficer`, `ProposalClosed`, `ProposalNotFound`, `MineNotFound`, `InvalidQuota` |
 | 14 | Đề xuất quá 3 ngày | Lỗi – hết hạn | `ProposalExpired` |
 | 15 | Không hạ dưới lũy kế; nâng hạn mức thì ghi tiếp được và cảnh báo lại | Lỗi + thành công | `QuotaBelowProduced` |
-| 16 | Kẻ chiếm 1 khóa cán bộ không tự nâng hạn mức được | Lỗi – rủi ro khóa | `QuotaExceeded` |
-| 17 | Thay cán bộ lộ khóa; đề xuất đang mở bị vô hiệu | Lỗi – rủi ro khóa | `NotOfficer`, `ProposalStale`, `AddressInUse` |
-| 18 | Đổi khóa vận hành của mỏ | Lỗi – rủi ro khóa | `NotOfficer`, `NotMineOperator` |
-| 19 | `WeeklyMerkleAnchor`: neo gốc, chứng minh ca bằng Merkle proof, proof sai bị từ chối | Lỗi + thành công | `NotMineOperator`, `WeekNotFinished`, `WeekAlreadyAnchored` |
-| 20 | `WeeklyMerkleAnchor` không chặn được vượt hạn mức, chỉ phát hiện sau | Thành công (minh họa giới hạn) | – |
+| 16 | Hạ hạn mức làm lũy kế chạm 90% thì cảnh báo ngay khi phê duyệt | Thành công | – |
+| 17 | Kẻ chiếm 1 khóa cán bộ không tự nâng hạn mức được | Lỗi – rủi ro khóa | `QuotaExceeded` |
+| 18 | Thay cán bộ lộ khóa; đề xuất đang mở bị vô hiệu | Lỗi – rủi ro khóa | `NotOfficer`, `ProposalStale`, `AddressInUse` |
+| 19 | Đổi khóa vận hành của mỏ cần 2/3; một cán bộ không chiếm được quyền ghi | Lỗi – rủi ro khóa | `NotOfficer`, `AddressInUse`, `NotMineOperator` |
+| 20 | Đề xuất đổi khóa bị từ chối khi địa chỉ mới đã được dùng lúc thực thi | Lỗi – tranh chấp thứ tự | `AddressInUse` |
+| 21 | `WeeklyMerkleAnchor`: neo gốc, chứng minh ca bằng Merkle proof, proof sai bị từ chối | Lỗi + thành công | `NotMineOperator`, `WeekNotFinished`, `WeekAlreadyAnchored` |
+| 22 | `WeeklyMerkleAnchor` không chặn được vượt hạn mức, chỉ phát hiện sau | Thành công (minh họa giới hạn) | – |
 
 Table: Bảng C.3. Danh sách kiểm thử
 
-Kết quả: `npx hardhat test` cho **20 passing** (chi tiết ở `ket_qua_chay.txt`).
+Kết quả: `npx hardhat test` cho **22 passing** (chi tiết ở `ket_qua_chay.txt`).
 
 ## C2. Tích hợp công cụ (CLO4)
 
@@ -167,7 +169,7 @@ Script `scripts/simulate.ts` tạo dữ liệu giả: ghi 5 ca, thử ghi một 
 
 Giữa khối 7 và khối 8, ca 3 hôm nay (5.000 tấn) bị từ chối với `QuotaExceeded(…, 2026, 96000, 5000, 100000)`. Vì giao dịch bị hủy nên không có khối và không có sự kiện nào cho lần ghi này. Đây chính là hành vi "từ chối khi vượt hạn mức".
 
-**CI (GitHub Actions).** Tệp `.github/workflows/test.yml` chạy `npm ci`, `npx hardhat test --gas-stats` và `npx hardhat run scripts/gas-compare.ts` trên mỗi lần push hoặc pull request, dùng Node 22. CI không dùng khóa bí mật hay API key.
+**CI (GitHub Actions).** Tệp `.github/workflows/test.yml` chạy `npm ci`, `npx hardhat test --gas-stats` và `npx hardhat run scripts/gas-compare.ts` trên mỗi lần push hoặc pull request, dùng Node 22 và các action `actions/checkout@v7`, `actions/setup-node@v7`. CI không dùng khóa bí mật hay API key. Mã nguồn được đẩy lên kho công khai `github.com/CongThuan02/mining-quota-contracts`. Các lần chạy CI trên GitHub đều thành công, cùng kết quả 22 passing như khi chạy trên máy; lịch sử chạy xem ở mục *Actions* của kho.
 
 **Giao diện và ký giao dịch bằng ví.** `frontend/index.html` kết nối MetaMask qua ethers v6 `BrowserProvider` tới mạng 31337. Trang có 4 chức năng:
 
@@ -186,16 +188,17 @@ Mọi chữ ký do MetaMask tạo sau khi người dùng xác nhận, nên trang
 
 ### C3.1. Đo gas các hàm chính
 
-Số liệu đo bằng `npx hardhat test --gas-stats` và `scripts/gas-compare.ts` trên mạng mô phỏng (EVM Cancun, solc 0.8.28, không bật optimizer).
+Số liệu đo bằng `npx hardhat test --gas-stats` và `scripts/gas-compare.ts` trên mạng mô phỏng (EVM Cancun, solc 0.8.28, **không bật optimizer**). Bật optimizer của solc thường giảm kích thước bytecode và gas triển khai, và giảm một phần gas thực thi; báo cáo chưa đo cấu hình này, nên các con số dưới đây là cận trên cho cùng mã nguồn.
 
 | Hàm | Gas | Ghi chú |
 |--------------------------------------|--------------:|------------------------------------------------|
-| Triển khai `MiningQuota` | 3.251.615 | Một lần |
+| Triển khai `MiningQuota` | 3.431.265 | Một lần |
 | `registerMine` | 143.083 | Mỗi mỏ một lần |
 | `recordShift`: ca đầu tiên của năm | 83.154 | Ghi mới ô lũy kế (0 → khác 0) |
 | `recordShift`: ca tiếp theo | 66.054 | Khoảng 21.000 gas cơ bản + khoảng 22.100 gas ghi `docHash` mới + cập nhật lũy kế + sự kiện |
 | `proposeQuotaChange` (đề xuất + duyệt 1/3) | 152.109 | Tạo bản ghi đề xuất |
-| `approve` (duyệt 2/3 + thực thi) | 80.324 | Tối đa 120.460 khi thay cán bộ |
+| `proposeOperatorChange` (đề xuất đổi khóa mỏ) | 176.948 | Lưu thêm hai địa chỉ trong đề xuất |
+| `approve` (duyệt 2/3 + thực thi) | 81.230 | Tối đa 123.424 trong bộ kiểm thử, tùy loại đề xuất được thực thi |
 | `anchorWeek` (phương án Merkle tuần) | 102.748 | Một lần mỗi tuần |
 
 Table: Bảng C.4. Gas các hàm chính
@@ -206,7 +209,7 @@ Kịch bản mô phỏng: 1 tuần, 3 ca/ngày, 120 tấn/ca. Quy đổi theo gi
 
 | Phương án | Giao dịch/tuần/mỏ | Gas/tuần/mỏ | Gas/năm (50 mỏ) | Chi phí/năm (VND) | Chặn vượt hạn mức tức thời |
 |-------------------------|----------:|-------------:|---------------:|---------------:|----------------------|
-| A. Ghi theo ca (3 ca/ngày) – **nguyên mẫu** | 21 | 1.404.234 | 3.651.008.400 | 328.590.756 | **Có**: từ chối ngay ca làm vượt |
+| A. Ghi theo ca (3 ca/ngày) – **nguyên mẫu** | 21 | 1.404.210 | 3.650.946.000 | 328.585.140 | **Có**: từ chối ngay ca làm vượt |
 | B. Ghi theo ngày | 7 | 479.562 | 1.246.861.200 | 112.217.508 | Chậm tới 1 ngày |
 | C. Gốc Merkle theo tuần | 1 | 102.748 | 267.144.800 | 24.043.032 | **Không**: chỉ phát hiện sau, tới 7 ngày |
 
@@ -216,9 +219,11 @@ Table: Bảng C.5. So sánh chi phí ba phương án (đầu ra `gas-compare.ts`
 
 - A tốn gấp **2,9 lần** B và **13,7 lần** C.
 - B dùng cùng hàm `recordShift`, chỉ khác số lần gọi. Mỏ vẫn có thể khai thác vượt trong ngày, và chỉ bị chặn khi ghi tổng cuối ngày.
-- C rẻ nhất nhưng vi phạm yêu cầu riêng 1 của đề. Kiểm thử #20 cho thấy hợp đồng chỉ phát `QuotaBreachDetected` sau khi sản lượng đã vượt. C còn không chứng minh được tổng tuần khớp với các lá Merkle (G7).
+- C rẻ nhất nhưng vi phạm yêu cầu riêng 1 của đề. Kiểm thử #22 cho thấy hợp đồng chỉ phát `QuotaBreachDetected` sau khi sản lượng đã vượt. Tổng tuần trong C là số **mỏ tự khai** khi neo; hợp đồng không chứng minh được tổng này khớp với tổng các lá Merkle (G7). Muốn ràng buộc, kiểm toán phải lấy toàn bộ lá ngoài chuỗi để cộng lại.
 
-Với yêu cầu "từ chối khi vượt hạn mức", **A là phương án duy nhất đáp ứng đúng**. Chênh lệch chi phí chỉ đáng kể nếu chạy trên chuỗi có phí thị trường; trên chuỗi liên kết phí bằng 0, khoản chênh này gần như biến mất.
+Nếu **ghi trực tiếp lên chuỗi**, thì với yêu cầu "từ chối khi vượt hạn mức", **A là phương án duy nhất đáp ứng đúng**. Chênh lệch chi phí chỉ đáng kể nếu chạy trên chuỗi có phí thị trường; trên chuỗi liên kết phí bằng 0, khoản chênh này gần như biến mất. Lưu ý phương án P3 ở Phần B khác phương án C ở đây: trong P3, quy tắc hạn mức do phần mềm CSDL thực thi ngay khi ghi, còn gốc Merkle tuần chỉ dùng làm bằng chứng chống sửa.
+
+Giá 1 gwei là giả định chung cho cả chuỗi công khai lớp 1 và lớp 2. Trên rollup (P4), giá thực thi thường thấp hơn lớp 1, nhưng có thêm phí gửi dữ liệu về lớp 1; từ EIP-4844 [40], phí này tính theo thị trường blob riêng. Báo cáo không đo chi phí trên một rollup cụ thể, nên điểm chi phí của P4 trong ma trận là ước lượng định tính.
 
 Có thể tối ưu thêm cho A theo cách sau: chống ghi trùng bằng một bitmap 1 bit/ca, tức 256 ca trên một ô storage, thay cho việc lưu `docHash` 32 byte; `docHash` khi đó chỉ phát trong sự kiện. Mỗi ca sẽ tiết kiệm phần lớn chi phí ghi ô storage mới (khoảng 22.100 gas). Đổi lại, kiểm toán phải đối chiếu qua log thay vì gọi `verifyShiftDocument`.
 
@@ -226,9 +231,9 @@ Có thể tối ưu thêm cho A theo cách sau: chống ghi trùng bằng một 
 
 | Lớp | Rủi ro | Biện pháp | Bằng chứng |
 |-------------|------------------------------|-----------------------------------|----------------------|
-| **Giao thức / đồng thuận** | Validator thông đồng (≥ 2/4) kiểm duyệt hoặc dừng mạng; mạng dừng quá 1 ngày làm mất ca (G14, G16) | 4 validator ở 4 tổ chức độc lập; giám sát số validator trực tuyến; hoàn tất tức thì của QBFT | Phân tích Phần A.4; ghi bù là việc cần bổ sung |
+| **Giao thức / đồng thuận** | Từ 2/4 validator thông đồng: dừng mạng, kiểm duyệt, hoặc ký hai khối mâu thuẫn (mất tính an toàn); từ 3/4: tự viết lại lịch sử; mạng dừng quá 1 ngày làm mất ca (G14, G16) | 4 validator ở 4 tổ chức độc lập; giám sát số validator trực tuyến và cảnh báo khi hai nút cùng ký hai khối ở một độ cao; mỗi tổ chức lưu bản sao để đối chiếu | Phân tích Phần A.4; ghi bù là việc cần bổ sung |
 | **Hợp đồng** | Sai phân quyền | Modifier `onlyOfficer`, kiểm tra `mineOf`; tách vai trò | Kiểm thử #2, #4, #13 |
-|  | Một cán bộ tự nâng hạn mức | Đa chữ ký 2/3, mỗi người một phiếu, hết hạn 3 ngày | **Kiểm thử #16**, #13, #14 |
+|  | Một cán bộ tự nâng hạn mức | Đa chữ ký 2/3, mỗi người một phiếu, hết hạn 3 ngày | **Kiểm thử #17**, #13, #14 |
 |  | Khai lặp, khai lùi ngày | `ShiftAlreadyRecorded`, `MAX_LATE_DAYS` | Kiểm thử #6, #7 |
 |  | Tràn số; tái nhập | Solidity 0.8 tự kiểm tra tràn số; hợp đồng không gọi ra ngoài và không giữ ETH | Thiết kế; không cần `nonReentrant` |
 |  | Từ chối dịch vụ do vòng lặp không giới hạn | Không có vòng lặp theo dữ liệu người dùng (chỉ lặp 3 cán bộ) | Thiết kế |
@@ -236,11 +241,11 @@ Có thể tối ưu thêm cho A theo cách sau: chống ghi trùng bằng một 
 |  | Quyền nâng cấp bị lạm dụng | Hợp đồng **không nâng cấp được**, không có khóa quản trị toàn quyền | Thiết kế; nâng cấp = triển khai mới theo quyết định liên minh |
 | **Dữ liệu đầu vào / oracle** | Mỏ khai thiếu sản lượng; biên bản giả (G4) | Cân điện tử ký số tại nguồn; kiểm toán chọn mẫu và đối chiếu `verifyShiftDocument`; đối chiếu với thuế tài nguyên và vận chuyển | Kiểm thử #3 (đối chiếu băm); **chưa** chặn được khai thiếu |
 |  | Ghi nhầm số liệu, không sửa được | Đề xuất bổ sung hàm điều chỉnh có 2/3 phê duyệt, ghi thành bản ghi mới (giữ lịch sử) | Giới hạn của nguyên mẫu |
-| **Khóa và người vận hành** | Lộ khóa mỏ | `setMineOperator` đổi khóa | **Kiểm thử #18** |
-|  | Lộ khóa một cán bộ | Không đủ 2/3; thay cán bộ bằng 2/3; vô hiệu đề xuất cũ | **Kiểm thử #16, #17** |
+| **Khóa và người vận hành** | Lộ khóa mỏ | Đổi khóa bằng đề xuất `proposeOperatorChange` (2/3); kiểm tra lại địa chỉ mới khi thực thi | **Kiểm thử #19**, #20 |
+|  | Lộ khóa một cán bộ | Không đủ 2/3 để đổi hạn mức hay chiếm quyền ghi của mỏ; thay cán bộ bằng 2/3; vô hiệu đề xuất cũ | **Kiểm thử #17, #18, #19** |
 |  | Ký mù / giao diện bị tráo (vụ Bybit [15]) | Ví phần cứng hiển thị rõ `proposalId`, mã mỏ, hạn mức mới; đối chiếu với văn bản trước khi ký | Quy trình (Phần D3) |
 |  | Lộ khóa trong mã nguồn/CI | Không có khóa hay API key trong mã; tài khoản cục bộ chỉ dùng trên 31337 | Kiểm tra `README`, CI |
 
 Table: Bảng C.6. Rủi ro theo lớp, biện pháp và bằng chứng
 
-Ba kiểm thử #16–#18 là **bằng chứng ở lớp hợp đồng** theo yêu cầu C3: chúng mô phỏng trực tiếp tình huống lộ khóa và xác nhận biện pháp phòng tránh có hiệu lực. Rủi ro còn lại lớn nhất là **dữ liệu đầu vào**. Hợp đồng chỉ bảo đảm số liệu không bị sửa sau khi ghi, không bảo đảm số liệu đúng. Điều này phù hợp với nhận định của bài giảng rằng nhiều sự cố thực tế nằm ngoài hợp đồng [1], [30].
+Bốn kiểm thử #17–#20 là **bằng chứng ở lớp hợp đồng** theo yêu cầu C3: chúng mô phỏng trực tiếp tình huống lộ khóa và tranh chấp thứ tự phê duyệt, và xác nhận biện pháp phòng tránh có hiệu lực. Rủi ro còn lại lớn nhất là **dữ liệu đầu vào**. Hợp đồng chỉ bảo đảm số liệu không bị sửa sau khi ghi, không bảo đảm số liệu đúng. Điều này phù hợp với nhận định của bài giảng rằng nhiều sự cố thực tế nằm ngoài hợp đồng [1], [30].

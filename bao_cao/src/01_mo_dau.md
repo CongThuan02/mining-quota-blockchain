@@ -17,13 +17,13 @@
 
 Toàn bộ dữ liệu là **dữ liệu giả**. Nguyên mẫu chỉ chạy trên mạng mô phỏng và nút cục bộ của Hardhat (chainId 31337). Không dùng testnet, mainnet hay tài sản số thật.
 
-**Phương pháp.** Báo cáo dùng khung quyết định của Wüst và Gervais [2] và khung đánh giá 6 tiêu chí của bài giảng [1]. Phần thực nghiệm gồm 20 kiểm thử tự động và đo gas trên mạng mô phỏng. Các script đều chạy lại được: `part-a-demo.ts` (ví dụ Phần A), `decision-matrix.mjs` (ma trận và độ nhạy), `gas-compare.ts` (chi phí ba phương án). Số liệu trong báo cáo lấy từ đầu ra thực tế của các script này, lưu trong tệp `ket_qua_chay.txt`.
+**Phương pháp.** Báo cáo dùng khung quyết định của Wüst và Gervais [2] và khung đánh giá 6 tiêu chí của bài giảng [1]. Phần thực nghiệm gồm 22 kiểm thử tự động và đo gas trên mạng mô phỏng. Các script đều chạy lại được: `part-a-demo.ts` (ví dụ Phần A), `decision-matrix.mjs` (ma trận và độ nhạy), `gas-compare.ts` (chi phí ba phương án). Số liệu trong báo cáo lấy từ đầu ra thực tế của các script này, lưu trong tệp `ket_qua_chay.txt`.
 
 **Kết quả chính (tóm tắt).**
 
-- Với trọng số cơ sở, **chuỗi liên kết dùng QBFT kèm hợp đồng `MiningQuota`** đạt điểm cao nhất (3,60/5). Kết luận này không đổi khi bất kỳ trọng số nào thay đổi ±15%.
-- Kết luận **đổi chiều sang phương án CSDL** khi trọng số chi phí vượt 24%, hoặc khi trọng số "chống thao túng đơn phương" dưới 19%. Trường hợp thứ hai tương ứng với tình huống đã có một bên vận hành được mọi bên tin.
-- Nguyên mẫu đáp ứng đủ 4 yêu cầu riêng của đề và đạt 20/20 kiểm thử, trong đó 14 kiểm thử có kịch bản lỗi.
-- Ghi theo ca tốn gấp 13,7 lần gom gốc Merkle theo tuần, nhưng là phương án duy nhất chặn được vượt hạn mức ngay khi xảy ra.
+- Với trọng số cơ sở, hai phương án **dựa trên CSDL** dẫn đầu: CSDL + chữ ký số + nhật ký kiểm toán (P1) và phương án đó kèm neo gốc Merkle lên chuỗi (P3), cùng 4,05/5 điểm. Chuỗi liên kết QBFT với hợp đồng `MiningQuota` (P2) đạt 3,60. Ở mọi kịch bản độ nhạy ±15% và khi quét từng trọng số từ 0% đến 60%, P2 không dẫn đầu.
+- Khuyến nghị **P3**; chỉ chuyển sang P2 khi có hạ tầng chuỗi liên kết dùng chung giúp giảm chi phí và gánh nặng vận hành (khi đó P2 đạt 4,10 điểm), cùng ít nhất 3–4 tổ chức độc lập giữ validator.
+- Nguyên mẫu đáp ứng đủ 4 yêu cầu riêng của đề và đạt 22/22 kiểm thử, trong đó 15 kiểm thử có kịch bản lỗi. Mọi thao tác nhạy cảm (điều chỉnh hạn mức, đổi khóa mỏ, thay cán bộ) đều cần 2/3 cán bộ.
+- Ghi theo ca tốn gấp 13,7 lần gom gốc Merkle theo tuần, nhưng là cách ghi lên chuỗi duy nhất chặn được vượt hạn mức ngay khi xảy ra.
 
 **Cấu trúc báo cáo.** Phần A – Nền tảng; Phần B – Lựa chọn kiến trúc; Phần C – Xây dựng và vận hành nguyên mẫu; Phần D – Đánh giá, đề xuất và kết luận. Cuối báo cáo là tài liệu tham khảo, phụ lục hướng dẫn chạy lại và bảng khai báo sử dụng AI.

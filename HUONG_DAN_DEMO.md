@@ -7,7 +7,7 @@ Thời lượng dự kiến: **8 phút trình bày + 7 phút vấn đáp**. Toà
 ```bash
 cd ma_nguon_mau
 npm ci                 # chỉ cần làm 1 lần
-npx hardhat test       # kiểm tra lại: 20 passing
+npx hardhat test       # kiểm tra lại: 22 passing
 ```
 
 Mở sẵn trên máy:
@@ -20,8 +20,8 @@ Mở sẵn trên máy:
 
 | Phút | Làm gì | Lệnh / thao tác | Nói gì |
 |---|---|---|---|
-| 0–1 | Giới thiệu đề và kết luận | Mở báo cáo, Bảng B.4 | "Đề 7: theo dõi sản lượng theo hạn mức. Em so sánh 4 phương án. Chuỗi liên kết QBFT dẫn đầu (3,60 điểm) nhưng chỉ hơn CSDL 0,15 điểm. Kết luận đổi chiều nếu trọng số chi phí trên 24%, nên em khuyến nghị thí điểm có điều kiện." |
-| 1–2 | Kiểm thử | Terminal 1: `npx hardhat test` | "20 kiểm thử, 14 có kịch bản lỗi. Ví dụ: vượt hạn mức thì `QuotaExceeded`; một cán bộ không tự đổi hạn mức được; ca 3 ngày 31/12 ghi lúc 0h30 vẫn tính cho năm cũ." |
+| 0–1 | Giới thiệu đề và kết luận | Mở báo cáo, Bảng B.4 | "Đề 7: theo dõi sản lượng theo hạn mức. Em so sánh 4 phương án. Sau khi tách tiêu chí cho không chấm trùng, hai phương án dựa trên CSDL dẫn đầu (4,05), chuỗi liên kết được 3,60 và không dẫn đầu ở kịch bản độ nhạy nào. Em khuyến nghị CSDL + ký số + neo gốc Merkle; chỉ chuyển sang chuỗi liên kết khi có hạ tầng dùng chung. Nguyên mẫu blockchain vẫn cần để chứng minh quy tắc và đo chi phí." |
+| 1–2 | Kiểm thử | Terminal 1: `npx hardhat test` | "22 kiểm thử, 15 có kịch bản lỗi. Ví dụ: vượt hạn mức thì `QuotaExceeded`; một cán bộ không tự đổi hạn mức hay đổi khóa mỏ được; ca 3 ngày 31/12 ghi lúc 0h30 vẫn tính cho năm cũ." |
 | 2–3 | Bật nút cục bộ | Terminal 1: `npm run demo:reset` rồi `npm run node` | "Nút Hardhat chainId 31337, tài khoản ảo, không dùng tiền thật." |
 | 3–4 | Triển khai bằng Ignition | Terminal 2: `npm run deploy:local` | "Ignition triển khai hợp đồng với 3 cán bộ (tài khoản 0–2) và đăng ký mỏ MO-THAN-01 với hạn mức 100.000 tấn/năm (tài khoản 3)." |
 | 4–5 | Bật giám sát | Terminal 3: `npm run monitor` | "Script ethers v6 đọc lịch sử rồi lắng nghe sự kiện mới." |
@@ -71,13 +71,14 @@ Quy trình chung: sửa hợp đồng → chạy `npx hardhat test` → xem ki�
 
 | Câu hỏi | Trả lời ngắn |
 |---|---|
-| Vì sao không dùng CSDL? | Nếu mọi bên tin cơ quan vận hành thì **nên** dùng CSDL (Bảng B.6: K1 dưới 19% thì CSDL thắng). Blockchain chỉ có giá trị khi cần chống chính bên vận hành hoặc một cán bộ tự sửa hạn mức. |
+| Vì sao không dùng blockchain mà vẫn làm nguyên mẫu? | Đề cho phép kết luận "không nên dùng" nhưng yêu cầu vẫn xây nguyên mẫu để so sánh. Ma trận (Bảng B.4) cho CSDL 4,05, chuỗi liên kết 3,60; chuỗi liên kết chỉ thắng (4,10) khi có hạ tầng dùng chung làm giảm chi phí và vận hành. Nguyên mẫu chứng minh quy tắc chạy đúng và cho số liệu chi phí thật. |
+| Nếu chấm CSDL 2 điểm ở "áp dụng quy tắc tức thời" thì sao? | Đó là đếm trùng: điểm yếu "bên vận hành bỏ qua được quy tắc" đã nằm ở K1. Nếu đếm trùng thì chuỗi liên kết thắng 3,60 so với 3,45, nên kết luận rất nhạy với cách định nghĩa tiêu chí (B.3). |
 | Blockchain có làm số liệu đúng hơn không? | Không. Nó chỉ làm số liệu **không sửa được sau khi ghi**. Mỏ khai thiếu thì chuỗi lưu trung thực con số sai (bài toán oracle). Cần cân điện tử ký số tại nguồn. |
 | Sang năm mới lũy kế về 0 bằng cách nào? | Lũy kế lưu theo khóa `(mỏ, năm)`, với năm tính từ **ngày của ca** (`yearOfDay`), nên năm mới tự là một ô mới bằng 0 và không cần giao dịch reset. |
 | Đa chữ ký 2/3 hoạt động thế nào? | Người đề xuất = phê duyệt 1. Cán bộ thứ 2 gọi `approve` thì hợp đồng thực thi ngay. `hasApproved` chặn phê duyệt lặp; đề xuất hết hạn sau 3 ngày. |
-| Lộ khóa một cán bộ thì sao? | Một khóa không đủ 2/3 (kiểm thử #16). Hai cán bộ còn lại thay khóa đó; `officerEpoch` tăng làm mọi đề xuất cũ vô hiệu (#17). |
+| Lộ khóa một cán bộ thì sao? | Một khóa không đủ 2/3 để đổi hạn mức (#17) hay đổi khóa mỏ (#19). Hai cán bộ còn lại thay khóa đó; `officerEpoch` tăng làm mọi đề xuất cũ vô hiệu (#18). |
 | Có lỗi tái nhập không? | Không: hợp đồng không gọi ra hợp đồng ngoài, không giữ ETH, và theo thứ tự kiểm tra → cập nhật → sự kiện. |
 | Lưu gì trên chuỗi? Có dữ liệu cá nhân không? | Chỉ mã mỏ, hạn mức, lũy kế, `docHash`. Biên bản và tên người nằm ngoài chuỗi, xóa được theo Luật Bảo vệ dữ liệu cá nhân 2025 (Bảng B.7). |
 | Chữ ký số có phải là mã hóa không? | Không. ECDSA ký bằng khóa riêng, xác minh bằng cách khôi phục địa chỉ; dữ liệu giao dịch vẫn công khai với các thành viên. |
-| Vì sao chọn QBFT? | Tập validator biết trước, hoàn tất tức thì. Với 4 validator, giao thức chịu được 1 nút gian lận ($n \ge 3f+1$). |
+| Vì sao chọn QBFT? 2 nút gian lận thì sao? | Tập validator biết trước, hoàn tất tức thì. Với 4 validator, giao thức chịu được 1 nút gian lận ($n \ge 3f+1$). Hai nút gian lận đã phá được cả tính an toàn: hai quorum 3 nút giao nhau đúng 2 nút, nên 2 nút có thể ký cho hai khối mâu thuẫn (G14). |
 | Giới hạn của bài? | Chỉ chạy trên 1 nút Hardhat; trọng số là chủ quan; chưa có hàm sửa bản ghi, tạm dừng mỏ, ghi bù khi mạng dừng quá 1 ngày. |

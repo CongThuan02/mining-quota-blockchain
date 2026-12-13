@@ -19,10 +19,10 @@ if (!address) {
 
 const abi = [
   "event MineRegistered(bytes32 indexed mineId, address indexed operator, uint64 annualQuota, bytes32 licenseHash, address indexed by)",
-  "event MineOperatorChanged(bytes32 indexed mineId, address indexed oldOperator, address indexed newOperator)",
+  "event MineOperatorChanged(bytes32 indexed mineId, address indexed oldOperator, address indexed newOperator, uint256 proposalId)",
   "event ShiftRecorded(bytes32 indexed mineId, uint16 indexed year, uint32 day, uint8 shift, uint64 amount, uint64 produced, bytes32 docHash)",
   "event QuotaWarning(bytes32 indexed mineId, uint16 indexed year, uint64 produced, uint64 annualQuota)",
-  "event ProposalCreated(uint256 indexed id, uint8 kind, bytes32 indexed mineId, uint64 newQuota, address oldOfficer, address newOfficer, address indexed proposer)",
+  "event ProposalCreated(uint256 indexed id, uint8 kind, bytes32 indexed mineId, uint64 newQuota, address oldAccount, address newAccount, address indexed proposer)",
   "event ProposalApproved(uint256 indexed id, address indexed officer, uint8 approvals)",
   "event QuotaChanged(bytes32 indexed mineId, uint64 oldQuota, uint64 newQuota, uint256 indexed proposalId)",
   "event OfficerReplaced(address indexed oldOfficer, address indexed newOfficer, uint256 indexed proposalId)",
@@ -44,7 +44,7 @@ async function print(tag, ev) {
       console.log(`${tag} #${ev.blockNumber} Đăng ký mỏ ${mineName(a.mineId)}: vận hành ${a.operator}, hạn mức ${a.annualQuota} tấn/năm, cấp bởi ${a.by}`);
       break;
     case "MineOperatorChanged":
-      console.log(`${tag} #${ev.blockNumber} Mỏ ${mineName(a.mineId)} đổi địa chỉ vận hành ${a.oldOperator} -> ${a.newOperator}`);
+      console.log(`${tag} #${ev.blockNumber} Mỏ ${mineName(a.mineId)} đổi địa chỉ vận hành ${a.oldOperator} -> ${a.newOperator} (đề xuất #${a.proposalId})`);
       break;
     case "ShiftRecorded": {
       const [mineId, year, day, shift, amount, produced] = a;   // lấy theo vị trí: a.shift trùng tên Array.prototype.shift
@@ -56,12 +56,15 @@ async function print(tag, ev) {
       // Quy tắc cảnh báo: lũy kế năm >= 90% hạn mức (hợp đồng phát QuotaWarning một lần mỗi mỏ mỗi năm)
       console.log(`${tag} #${ev.blockNumber} ⚠ CẢNH BÁO 90%: mỏ ${mineName(a.mineId)} năm ${a.year} đã khai thác ${a.produced}/${a.annualQuota} tấn (${percent(a.produced, a.annualQuota)}%)`);
       break;
-    case "ProposalCreated":
-      if (Number(a.kind) === 0)
-        console.log(`${tag} #${ev.blockNumber} Đề xuất #${a.id}: đổi hạn mức mỏ ${mineName(a.mineId)} thành ${a.newQuota} tấn, người đề xuất ${a.proposer} (chờ 2/3 phê duyệt)`);
-      else
-        console.log(`${tag} #${ev.blockNumber} Đề xuất #${a.id}: thay cán bộ ${a.oldOfficer} bằng ${a.newOfficer}, người đề xuất ${a.proposer}`);
+    case "ProposalCreated": {
+      const what = [
+        `đổi hạn mức mỏ ${mineName(a.mineId)} thành ${a.newQuota} tấn`,
+        `thay cán bộ ${a.oldAccount} bằng ${a.newAccount}`,
+        `đổi địa chỉ vận hành mỏ ${mineName(a.mineId)} từ ${a.oldAccount} sang ${a.newAccount}`,
+      ][Number(a.kind)];
+      console.log(`${tag} #${ev.blockNumber} Đề xuất #${a.id}: ${what}, người đề xuất ${a.proposer} (chờ 2/3 phê duyệt)`);
       break;
+    }
     case "ProposalApproved":
       console.log(`${tag} #${ev.blockNumber} Đề xuất #${a.id}: ${a.officer} phê duyệt (${a.approvals}/2)`);
       break;

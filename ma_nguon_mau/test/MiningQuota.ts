@@ -214,6 +214,17 @@ describe("MiningQuota – đa chữ ký 2/3 điều chỉnh hạn mức", functi
     await expect(mq.connect(mineOp).recordShift(today, 2, 850, doc("ca-2")))
       .to.emit(mq, "QuotaWarning").withArgs(MINE, year, 1_800, 2_000);
   });
+
+  it("hạ hạn mức làm lũy kế chạm 90% thì cảnh báo ngay trong giao dịch phê duyệt", async function () {
+    const { mq, o1, o2, mineOp, today } = await deploy();
+    const year = yearOf(today);
+    await mq.connect(mineOp).recordShift(today, 1, 850, doc("ca-1"));          // 85%: chưa cảnh báo
+    await mq.connect(o1).proposeQuotaChange(MINE, 900);
+    await expect(mq.connect(o2).approve(0))
+      .to.emit(mq, "QuotaChanged").withArgs(MINE, QUOTA, 900, 0)
+      .and.to.emit(mq, "QuotaWarning").withArgs(MINE, year, 850, 900);        // 94,4% sau khi hạ
+    expect(await mq.producedIn(MINE, year)).to.deep.equal([850n, true]);
+  });
 });
 
 describe("MiningQuota – rủi ro khóa và người vận hành (biện pháp ở lớp hợp đồng)", function () {
@@ -241,16 +252,34 @@ describe("MiningQuota – rủi ro khóa và người vận hành (biện pháp 
       .to.be.revertedWithCustomError(mq, "AddressInUse").withArgs(o1.address);
   });
 
-  it("đổi khóa vận hành của mỏ: khóa cũ không ghi được, khóa mới ghi tiếp lũy kế cũ", async function () {
-    const { mq, o1, mineOp, mineOp2, outsider, today } = await deploy();
+  it("đổi khóa vận hành của mỏ cần 2/3: một cán bộ không chiếm được quyền ghi; đủ 2/3 thì khóa mới ghi tiếp lũy kế cũ", async function () {
+    const { mq, o1, o2, mineOp, mineOp2, outsider, today } = await deploy();
     await mq.connect(mineOp).recordShift(today, 1, 100, doc("ca-1"));
-    await expect(mq.connect(outsider).setMineOperator(MINE, mineOp2.address)).to.be.revertedWithCustomError(mq, "NotOfficer");
-    await expect(mq.connect(o1).setMineOperator(MINE, mineOp2.address))
-      .to.emit(mq, "MineOperatorChanged").withArgs(MINE, mineOp.address, mineOp2.address);
+    await expect(mq.connect(outsider).proposeOperatorChange(MINE, outsider.address))
+      .to.be.revertedWithCustomError(mq, "NotOfficer");
+    await expect(mq.connect(o1).proposeOperatorChange(MINE, o2.address))
+      .to.be.revertedWithCustomError(mq, "AddressInUse").withArgs(o2.address);   // không gán cán bộ làm mỏ
+    await expect(mq.connect(o1).proposeOperatorChange(MINE, mineOp2.address))
+      .to.emit(mq, "ProposalCreated").withArgs(0, 2, MINE, 0, mineOp.address, mineOp2.address, o1.address);
+    // Mới 1/3: khóa cũ vẫn là khóa hợp lệ, khóa mới chưa ghi được.
+    expect((await mq.getMine(MINE)).operator).to.equal(mineOp.address);
+    await expect(mq.connect(mineOp2).recordShift(today, 2, 100, doc("ca-2")))
+      .to.be.revertedWithCustomError(mq, "NotMineOperator");
+    await expect(mq.connect(o2).approve(0))
+      .to.emit(mq, "MineOperatorChanged").withArgs(MINE, mineOp.address, mineOp2.address, 0);
     await expect(mq.connect(mineOp).recordShift(today, 2, 100, doc("ca-2")))
       .to.be.revertedWithCustomError(mq, "NotMineOperator");
     await expect(mq.connect(mineOp2).recordShift(today, 2, 100, doc("ca-2")))
       .to.emit(mq, "ShiftRecorded").withArgs(MINE, yearOf(today), today, 2, 100, 200, doc("ca-2"));
+  });
+
+  it("đề xuất đổi khóa bị từ chối nếu địa chỉ mới đã được dùng trong lúc chờ phê duyệt", async function () {
+    const { mq, o1, o2, mineOp, mineOp2 } = await deploy();
+    await mq.connect(o1).proposeOperatorChange(MINE, mineOp2.address);
+    await mq.connect(o2).registerMine(MINE2, mineOp2.address, QUOTA, LICENSE);  // mineOp2 thành mỏ khác
+    await expect(mq.connect(o2).approve(0))
+      .to.be.revertedWithCustomError(mq, "AddressInUse").withArgs(mineOp2.address);
+    expect((await mq.getMine(MINE)).operator).to.equal(mineOp.address);
   });
 });
 

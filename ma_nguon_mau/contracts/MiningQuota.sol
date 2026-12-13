@@ -7,8 +7,8 @@ import {DayCalendar} from "./DayCalendar.sol";
 /// @notice Dữ liệu giả. Trên chuỗi chỉ lưu mã định danh mỏ, số liệu sản lượng và mã băm chứng từ;
 ///         phiếu cân, biên bản ca, thông tin cán bộ/người lao động lưu ngoài chuỗi.
 /// @dev Vai trò:
-///      - Cán bộ quản lý (3 người, cố định khi triển khai): cấp hạn mức khi đăng ký mỏ,
-///        điều chỉnh hạn mức và thay cán bộ bằng đa chữ ký 2/3.
+///      - Cán bộ quản lý (3 người, cố định khi triển khai): cấp hạn mức khi đăng ký mỏ;
+///        điều chỉnh hạn mức, đổi địa chỉ vận hành của mỏ và thay cán bộ bằng đa chữ ký 2/3.
 ///      - Mỏ (mỗi mỏ một địa chỉ vận hành): ghi sản lượng theo ca.
 ///      - Kiểm toán: chỉ đọc (hàm view, sự kiện) – không cần quyền ghi.
 ///      Ngày được tính theo giờ Việt Nam (UTC+7): day = (timestamp + 7h) / 86400.
@@ -34,7 +34,7 @@ contract MiningQuota {
         bool warned;           // đã phát cảnh báo 90% trong năm này chưa
     }
 
-    enum ProposalKind { ChangeQuota, ReplaceOfficer }
+    enum ProposalKind { ChangeQuota, ReplaceOfficer, ChangeOperator }
 
     struct Proposal {
         ProposalKind kind;
@@ -42,10 +42,10 @@ contract MiningQuota {
         bool executed;
         uint32 epoch;          // phiên bản danh sách cán bộ lúc tạo đề xuất
         uint64 deadline;
-        bytes32 mineId;        // ChangeQuota
+        bytes32 mineId;        // ChangeQuota, ChangeOperator
         uint64 newQuota;       // ChangeQuota
-        address oldOfficer;    // ReplaceOfficer
-        address newOfficer;    // ReplaceOfficer
+        address oldAccount;    // ReplaceOfficer: cán bộ cũ; ChangeOperator: địa chỉ vận hành cũ
+        address newAccount;    // ReplaceOfficer: cán bộ mới; ChangeOperator: địa chỉ vận hành mới
     }
 
     address[3] private _officers;
@@ -63,10 +63,10 @@ contract MiningQuota {
 
     // ------------------------------------------------------------------ sự kiện
     event MineRegistered(bytes32 indexed mineId, address indexed operator, uint64 annualQuota, bytes32 licenseHash, address indexed by);
-    event MineOperatorChanged(bytes32 indexed mineId, address indexed oldOperator, address indexed newOperator);
+    event MineOperatorChanged(bytes32 indexed mineId, address indexed oldOperator, address indexed newOperator, uint256 proposalId);
     event ShiftRecorded(bytes32 indexed mineId, uint16 indexed year, uint32 day, uint8 shift, uint64 amount, uint64 produced, bytes32 docHash);
     event QuotaWarning(bytes32 indexed mineId, uint16 indexed year, uint64 produced, uint64 annualQuota);
-    event ProposalCreated(uint256 indexed id, ProposalKind kind, bytes32 indexed mineId, uint64 newQuota, address oldOfficer, address newOfficer, address indexed proposer);
+    event ProposalCreated(uint256 indexed id, ProposalKind kind, bytes32 indexed mineId, uint64 newQuota, address oldAccount, address newAccount, address indexed proposer);
     event ProposalApproved(uint256 indexed id, address indexed officer, uint8 approvals);
     event QuotaChanged(bytes32 indexed mineId, uint64 oldQuota, uint64 newQuota, uint256 indexed proposalId);
     event OfficerReplaced(address indexed oldOfficer, address indexed newOfficer, uint256 indexed proposalId);
@@ -108,7 +108,7 @@ contract MiningQuota {
         }
     }
 
-    // ------------------------------------------------------------------ quản lý mỏ (1 cán bộ)
+    // ------------------------------------------------------------------ đăng ký mỏ (1 cán bộ)
 
     /// @notice Đăng ký mỏ và cấp hạn mức năm ban đầu theo giấy phép (giấy phép gốc lưu ngoài chuỗi).
     function registerMine(bytes32 mineId, address operator, uint64 annualQuota, bytes32 licenseHash)
@@ -123,17 +123,6 @@ contract MiningQuota {
         mineOf[operator] = mineId;
         _mineIds.push(mineId);
         emit MineRegistered(mineId, operator, annualQuota, licenseHash, msg.sender);
-    }
-
-    /// @notice Đổi địa chỉ vận hành của mỏ (ví dụ khi mỏ báo lộ khóa).
-    function setMineOperator(bytes32 mineId, address newOperator) external onlyOfficer {
-        Mine storage m = _mineOrRevert(mineId);
-        _requireFreeOperator(newOperator);
-        address old = m.operator;
-        delete mineOf[old];
-        m.operator = newOperator;
-        mineOf[newOperator] = mineId;
-        emit MineOperatorChanged(mineId, old, newOperator);
     }
 
     // ------------------------------------------------------------------ ghi sản lượng (mỏ)
@@ -186,6 +175,14 @@ contract MiningQuota {
         if (newOfficer == address(0)) revert InvalidAddress();
         if (isOfficer[newOfficer] || mineOf[newOfficer] != bytes32(0)) revert AddressInUse(newOfficer);
         id = _createProposal(ProposalKind.ReplaceOfficer, bytes32(0), 0, oldOfficer, newOfficer);
+    }
+
+    /// @notice Cán bộ đề xuất đổi địa chỉ vận hành của mỏ (ví dụ khi mỏ báo lộ khóa).
+    ///         Cần 2/3 để một cán bộ bị lộ khóa không chiếm được quyền ghi sản lượng của mỏ.
+    function proposeOperatorChange(bytes32 mineId, address newOperator) external onlyOfficer returns (uint256 id) {
+        Mine storage m = _mineOrRevert(mineId);
+        _requireFreeOperator(newOperator);
+        id = _createProposal(ProposalKind.ChangeOperator, mineId, 0, m.operator, newOperator);
     }
 
     /// @notice Cán bộ phê duyệt đề xuất; đủ 2 phê duyệt thì thực thi ngay.
@@ -246,7 +243,7 @@ contract MiningQuota {
 
     // ------------------------------------------------------------------ nội bộ
 
-    function _createProposal(ProposalKind kind, bytes32 mineId, uint64 newQuota, address oldOfficer, address newOfficer)
+    function _createProposal(ProposalKind kind, bytes32 mineId, uint64 newQuota, address oldAccount, address newAccount)
         private
         returns (uint256 id)
     {
@@ -259,10 +256,10 @@ contract MiningQuota {
             deadline: uint64(block.timestamp) + PROPOSAL_TTL,
             mineId: mineId,
             newQuota: newQuota,
-            oldOfficer: oldOfficer,
-            newOfficer: newOfficer
+            oldAccount: oldAccount,
+            newAccount: newAccount
         }));
-        emit ProposalCreated(id, kind, mineId, newQuota, oldOfficer, newOfficer, msg.sender);
+        emit ProposalCreated(id, kind, mineId, newQuota, oldAccount, newAccount, msg.sender);
         _approve(id, _proposals[id]);
     }
 
@@ -283,20 +280,38 @@ contract MiningQuota {
             if (p.newQuota < ys.produced) revert QuotaBelowProduced(p.newQuota, ys.produced);
             uint64 old = m.annualQuota;
             m.annualQuota = p.newQuota;
-            // Nâng hạn mức làm lũy kế xuống dưới 90% thì cho phép cảnh báo lại khi chạm ngưỡng mới.
-            if (ys.warned && !_reachedWarning(ys.produced, p.newQuota)) ys.warned = false;
             emit QuotaChanged(p.mineId, old, p.newQuota, id);
+            // Hạn mức mới làm đổi tỷ lệ lũy kế: hạ hạn mức tới ngưỡng thì cảnh báo ngay;
+            // nâng hạn mức làm lũy kế xuống dưới 90% thì cho phép cảnh báo lại khi chạm ngưỡng mới.
+            bool reached = _reachedWarning(ys.produced, p.newQuota);
+            if (reached && !ys.warned) {
+                ys.warned = true;
+                emit QuotaWarning(p.mineId, year, ys.produced, p.newQuota);
+            } else if (!reached && ys.warned) {
+                ys.warned = false;
+            }
+        } else if (p.kind == ProposalKind.ChangeOperator) {
+            // Địa chỉ mới có thể đã được dùng cho mỏ/cán bộ khác trong lúc chờ phê duyệt.
+            _requireFreeOperator(p.newAccount);
+            Mine storage m = _mines[p.mineId];
+            address old = m.operator;
+            delete mineOf[old];
+            m.operator = p.newAccount;
+            mineOf[p.newAccount] = p.mineId;
+            emit MineOperatorChanged(p.mineId, old, p.newAccount, id);
         } else {
+            // Cán bộ mới có thể đã được gán làm địa chỉ vận hành của mỏ trong lúc chờ phê duyệt.
+            if (isOfficer[p.newAccount] || mineOf[p.newAccount] != bytes32(0)) revert AddressInUse(p.newAccount);
             for (uint256 i = 0; i < OFFICER_COUNT; i++) {
-                if (_officers[i] == p.oldOfficer) {
-                    _officers[i] = p.newOfficer;
+                if (_officers[i] == p.oldAccount) {
+                    _officers[i] = p.newAccount;
                     break;
                 }
             }
-            isOfficer[p.oldOfficer] = false;
-            isOfficer[p.newOfficer] = true;
+            isOfficer[p.oldAccount] = false;
+            isOfficer[p.newAccount] = true;
             officerEpoch += 1;                          // mọi đề xuất đang mở trở thành vô hiệu
-            emit OfficerReplaced(p.oldOfficer, p.newOfficer, id);
+            emit OfficerReplaced(p.oldAccount, p.newAccount, id);
         }
     }
 
